@@ -8,6 +8,12 @@ estimate = (sum of working targets in the group + alpha × μ) / (n + alpha)
 
 Empty groups receive μ, including when alpha is zero. Numeric boundaries, group counts and feature rankings use the training sample. The fitted model stores selected tables. It discards row assignments. At prediction, each row follows the saved boundaries independently of other rows.
 
+## Joint features
+
+An interaction groups rows by the tuple of their individual codes. String categories and pandas categorical labels keep their identities. Continuous values follow the same numeric boundaries as the individual features. For example, with `interactions=[("city", "age")]`, people in Paris aged 21 and 23 share a group if their ages fall in the same interval. A new combination receives the prior even if each individual value appeared in training. Sparse, high-cardinality products store observed combinations and one fallback slot.
+
+`TargetEncoder.fit_transform` learns every boundary, group and mean again inside each fold. The joint columns follow the original ones in the requested order, with one value per class for multiclass targets. For the predictors, each group competes for the same `used_features` slots as individual columns. Each step uses its current bin resolution. The fitted `interactions_` tuple maps the extra feature positions back to input indices, starting at `n_features_in_`. Selection by spread can favor sparse groups. Check the effect on new rows before enabling a long list.
+
 ## A regression step
 
 Suppose the mean price is 100. Two items in a group sold for 115 and 125. Their residuals are 15 and 25. With alpha 10 and global mean residual zero, the group adds (15 + 25) / (2 + 10) = 3.333. With one selected feature and learning rate 0.5 the next prediction is 101.667. The next step fits the remaining residuals.

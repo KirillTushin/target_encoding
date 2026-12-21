@@ -58,9 +58,10 @@ def partition(x, max_bins, binning):
     return spec, ids, np.bincount(ids, minlength=len(spec.keys) + 2)
 
 
-def statistics(codes, counts, y, alpha):
+def statistics(codes, counts, y, alpha, prior=None):
     """Group means of a matrix of targets. Empty bins always use the local prior."""
-    prior = y.mean(axis=0)
+    if prior is None:
+        prior = y.mean(axis=0)
     sums = np.stack(
         [np.bincount(codes, weights=v, minlength=len(counts)) for v in y.T], axis=1
     ).astype(float, copy=False)
@@ -79,7 +80,10 @@ class BaseTargetEncoder:
         self.binning = binning
 
     def fit(self, x_array, target_array):
-        self.spec, ids, counts = partition(x_array, self.max_bins, self.binning)
+        return self._fit_partition(partition(x_array, self.max_bins, self.binning), target_array)
+
+    def _fit_partition(self, group, target_array):
+        self.spec, ids, counts = group
         y = np.asarray(target_array)
         self.scalar = y.ndim == 1
         self.values = statistics(ids, counts, y.reshape(len(y), -1), self.alpha)

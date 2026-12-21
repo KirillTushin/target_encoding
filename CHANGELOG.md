@@ -2,6 +2,7 @@
 
 ## 2.0.0
 
+- Added optional joint categories and numeric bins through `interactions` on all four estimators. Integer labels in pandas categorical columns now retain their category identity.
 - Added optional subsample-based feature ranking, spread weighting, centering and configurable log-ratio clipping in `SurvivalRanker`.
 - Added `TargetEncodingClassifier` and `TargetEncodingRegressor` with additive updates, multiple bin resolutions and optional validation-based feature selection.
 - Added multiclass probability encoding, missing-value groups, mixed-table input and a specialized `target_encoding.survival.SurvivalRanker`.

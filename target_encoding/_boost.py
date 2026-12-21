@@ -6,7 +6,8 @@ from typing import NamedTuple
 import numpy as np
 from sklearn.model_selection import KFold
 
-from ._columns import partition, statistics
+from ._columns import statistics
+from ._interactions import Partitions, column, resolve
 from ._table import validate_bins
 
 
@@ -17,7 +18,7 @@ class Step(NamedTuple):
     def apply(self, cols):
         result = np.zeros((len(cols[0]), self.columns[0][2].shape[1]))
         for j, spec, values in self.columns:
-            result += values[spec.indices(cols[j])]
+            result += values[spec.indices(column(cols, j, spec))]
         return result * self.scale
 
 
@@ -45,15 +46,17 @@ def validate(model):
     return schedule
 
 
-def _held_out_merit(cols, values, model, bins):
+def _held_out_merit(cols, values, model, bins, groups):
     """Estimate utility for selection inside the training set only."""
-    skills = np.zeros(len(cols))
+    skills = np.zeros(len(cols) + len(groups))
     for tr, va in KFold(3, shuffle=True, random_state=17).split(values):
         prior = values[tr].mean(axis=0)
-        for j, x in enumerate(cols):
-            spec, ids, counts = partition(x[tr], bins, model.binning)
-            means = statistics(ids, counts, values[tr], model.alpha)
-            delta = means[spec.indices(x[va])] - prior
+        parts = Partitions(tuple(x[tr] for x in cols), groups, model.binning)
+        test = tuple(x[va] for x in cols)
+        for j in range(len(skills)):
+            spec, ids, counts = parts.get(j, bins)
+            means = statistics(ids, counts, values[tr], model.alpha, prior)
+            delta = means[spec.indices(column(test, j, spec))] - prior
             skills[j] += np.sum(delta * (2 * (values[va] - prior) - delta))
     return skills
 
@@ -64,6 +67,7 @@ def train(
     start,
     objective,
     *,
+    names=None,
     selection="spread",
     selection_target=None,
     probability_mean=False,
@@ -76,34 +80,21 @@ def train(
     n = len(cols[0])
     raw = np.tile(start, (n, 1))
     steps = []
-    cache: dict = {}
-    # Reuse small partitions between steps without keeping training rows in the model.
-    budget = 128 * 1024**2
-    shortlist = np.arange(len(cols))
+    groups = resolve(model.interactions, len(cols), names)
+    parts = Partitions(cols, groups, model.binning, reuse=model.n_iter > len(schedule))
+    shortlist = np.arange(len(cols) + len(groups))
     if selection == "validation":
-        merit = _held_out_merit(cols, selection_target, model, schedule[0])
+        merit = _held_out_merit(cols, selection_target, model, schedule[0], groups)
         shortlist = np.argsort(-merit, kind="stable")[: model.used_features]
     for i in range(model.n_iter):
         bins = schedule[i % len(schedule)]
         targets, update = objective(raw)
         candidates = []
         scores = []
+        prior = targets.mean(axis=0)
         for j in shortlist:
-            key = (j, bins)
-            group = cache.get(key)
-            if group is None:
-                group = partition(cols[j], bins, model.binning)
-                if model.n_iter > len(schedule):
-                    spec, ids, counts = group
-                    if spec.mapping is None and len(counts) <= 256:
-                        ids = ids.astype(np.uint8)
-                    group = (spec, ids, counts)
-                    size = ids.nbytes + counts.nbytes + spec.keys.nbytes
-                    if spec.mapping is None and size <= budget:
-                        cache[key] = group
-                        budget -= size
-            spec, ids, counts = group
-            means = statistics(ids, counts, targets, model.alpha)
+            spec, ids, counts = parts.get(j, bins)
+            means = statistics(ids, counts, targets, model.alpha, prior)
             values = update(means)
             candidates.append((j, spec, values, ids))
             if aggregate is None:
@@ -123,6 +114,7 @@ def train(
             for k in order:
                 _, _, values, ids = candidates[k]
                 raw += scale * values[ids]
+    model.interactions_ = groups
     return steps
 
 

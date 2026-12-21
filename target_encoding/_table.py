@@ -48,7 +48,9 @@ def _array(x):
     if getattr(x, "dtype", None) is not None and getattr(x.dtype, "kind", None) in ("i", "u", "f"):
         if hasattr(x, "to_numpy") and np.asarray(x).dtype.kind == "O":
             x = x.to_numpy(dtype=float, na_value=np.nan)
-    a = np.asarray(x)
+    # Integer labels in a pandas Categorical still denote unordered groups.
+    categorical = getattr(getattr(x, "dtype", None), "name", None) == "category"
+    a = np.asarray(x, dtype=object if categorical else None)
     if a.dtype.kind == "c":
         raise ValueError("Complex data not supported")
     if a.dtype.kind == "f" and np.isinf(a).any():

@@ -69,6 +69,7 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         n_iter=1,
         learning_rate=1.0,
         selection="spread",
+        interactions=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -77,6 +78,7 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         self.n_iter = n_iter
         self.learning_rate = learning_rate
         self.selection = selection
+        self.interactions = interactions
 
     def _learn(self, cols, names, start, objective, values, *, probability_mean=False):
         steps = train(
@@ -85,6 +87,7 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
             start,
             objective,
             selection=self.selection,
+            names=names,
             selection_target=values,
             probability_mean=probability_mean,
         )
@@ -104,6 +107,10 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
     n_iter=1 uses a single average. Further iterations fit residuals, each
     scaled by learning_rate. A tuple of max_bins cycles over resolutions.
     selection='validation' screens features by three-fold prediction error.
+
+    interactions=None keeps individual columns. Use "pairwise" for all
+    pairs or a sequence of groups of names or zero-based column indices
+    to add joint categories or bins. interactions_ stores resolved indices.
     """
 
     def __init__(
@@ -116,6 +123,7 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
         n_iter=24,
         learning_rate=0.5,
         selection="spread",
+        interactions=None,
     ):
         super().__init__(
             alpha,
@@ -125,6 +133,7 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
             n_iter=n_iter,
             learning_rate=learning_rate,
             selection=selection,
+            interactions=interactions,
         )
 
     def fit(self, X, y):
@@ -148,6 +157,10 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
     Newton corrections with bounded updates and softmax normalization.
     Binary and multiclass outputs follow classes_ order. learning_rate
     scales logit corrections and has no effect on a single probability mean.
+
+    interactions=None keeps individual columns. Use "pairwise" for all
+    pairs or a sequence of groups of names or zero-based column indices
+    to add joint categories or bins. interactions_ stores resolved indices.
     """
 
     def __init__(
@@ -160,6 +173,7 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
         n_iter=12,
         learning_rate=0.8,
         selection="spread",
+        interactions=None,
     ):
         super().__init__(
             alpha,
@@ -169,6 +183,7 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
             n_iter=n_iter,
             learning_rate=learning_rate,
             selection=selection,
+            interactions=interactions,
         )
 
     def fit(self, X, y):

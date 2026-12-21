@@ -8,6 +8,7 @@ from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_is_fitted
 
 from ._columns import BaseTargetEncoder
+from ._interactions import Partitions, column, resolve
 from ._splits import cv_splitter
 from ._table import TableTags, continuous, remember, table, target, validate_bins
 
@@ -28,18 +29,30 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     partitions. The empty tuple opts into in-sample encodings and can leak
     labels. Unseen categories use the training prior. Missing values form
     a separate category.
+
+    interactions=None keeps individual columns. Use "pairwise" for all
+    pairs or a sequence of groups of names or zero-based column indices
+    to add joint categories or bins. interactions_ stores resolved indices.
     """
 
     classes_: np.ndarray
 
     def __init__(
-        self, alpha=None, max_bins=None, split="auto", binning="auto", *, target_type="auto"
+        self,
+        alpha=None,
+        max_bins=None,
+        split="auto",
+        binning="auto",
+        *,
+        target_type="auto",
+        interactions=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
         self.split = split
         self.binning = binning
         self.target_type = target_type
+        self.interactions = interactions
 
     def _outputs(self, y):
         kind = self.target_type
@@ -77,8 +90,13 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         if isinstance(split, str) and split == "auto":
             split = (3, 3) if binary and len(raw) >= 9 else min(5, len(raw))
 
-        def learn(x, v):
-            return BaseTargetEncoder(alpha, bins, binning).fit(x, v)
+        groups = resolve(self.interactions, len(cols), names)
+        size = len(cols) + len(groups)
+
+        def learn(inputs, v):
+            parts = Partitions(inputs, groups, binning)
+            for i in range(size):
+                yield BaseTargetEncoder(alpha, bins, binning)._fit_partition(parts.get(i, bins), v)
 
         result = None
         if training:
@@ -86,13 +104,16 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
                 split = (split,)
             if not isinstance(split, (tuple, list)):
                 raise ValueError("split must be a fold count, splitter, or tuple.")
-            result = np.empty((len(raw), len(cols) * width))
+            result = np.empty((len(raw), size * width))
             for train, valid in cv_splitter(np.arange(len(raw)), raw, tuple(split)):
-                v = values[train]
-                for i, col in enumerate(cols):
-                    model = learn(col[train], v)
-                    result[valid, i * width : (i + 1) * width] = model.transform(col[valid])
-        self._encodings = [learn(col, values) for col in cols]
+                inputs = tuple(x[train] for x in cols)
+                test = tuple(x[valid] for x in cols)
+                for i, model in enumerate(learn(inputs, values[train])):
+                    result[valid, i * width : (i + 1) * width] = model.transform(
+                        column(test, i, model.spec)
+                    )
+        self._encodings = list(learn(cols, values))
+        self.interactions_ = groups
         remember(self, cols, names)
         self.alpha_ = alpha
         self.max_bins_ = bins
@@ -120,7 +141,9 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     def transform(self, X):
         """Apply frozen statistics without reading targets."""
         cols, _ = table(X, self)
-        return np.column_stack([enc.transform(x) for enc, x in zip(self._encodings, cols)])
+        return np.column_stack(
+            [enc.transform(column(cols, i, enc.spec)) for i, enc in enumerate(self._encodings)]
+        )
 
     def transform_train(self, dataset, target_array):
         return self.fit_transform(dataset, target_array)
@@ -141,6 +164,9 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
             names = supplied
         if names is None:
             names = np.array([f"x{i}" for i in range(self.n_features_in_)], dtype=object)
+        if getattr(self, "interactions_", ()):
+            extra = [" & ".join(str(names[i]) for i in group) for group in self.interactions_]
+            names = np.asarray([*names, *extra], dtype=object)
         if self.n_outputs_ > 1:
             return np.array([f"{s}_{k}" for s in names for k in self.classes_], dtype=object)
         return names.copy()

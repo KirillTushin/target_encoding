@@ -41,6 +41,20 @@ print(roc_auc_score(y_test, model.predict_proba(X_test)[:, 1]))
 
 Across ten selected AMLB tasks per group, the binary classifier improved median ROC AUC by 0.0171 over 1.2.0 and the regressor reduced median relative RMSE by 20.8%. Multiclass log loss fell by a median 29.5% compared with a one-step model. These comparisons use separate references. Tree ensembles usually performed better in the same experiment. See [fold results, settings and limitations](experiments/v2/README.md).
 
+## Combine features
+
+Two columns can carry useful information together even if each looks uninformative on its own. Add a table for their joint values with the same parameter on all four estimators.
+
+```python
+from target_encoding import TargetEncoder
+
+encoder = TargetEncoder(max_bins=4, interactions=[(0, 1), (2, 3)])
+encoded = encoder.fit_transform(X_train, y_train)
+print(encoder.get_feature_names_out()[-2:])  # x0 & x1, x2 & x3
+```
+
+With named columns use `interactions=[("city", "age")]`. Each row is grouped by city and the bin of its age. The original columns stay in place. Groups may contain more than two columns. The default is `None`. Use `"pairwise"` for all pairs on small tables. With 45 columns this adds 990 candidates, so compare a short list on held-out data first. [How joint features work](docs/algorithms.md#joint-features)
+
 ## Learn feature weights with Ridge
 
 A linear model can learn how much to trust each column. The pipeline below creates out-of-fold features inside each training set, then encodes new rows with statistics learned on that entire training set.

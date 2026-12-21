@@ -7,6 +7,7 @@ import numpy as np
 from sklearn.base import BaseEstimator
 
 from ._boost import infer, train
+from ._interactions import column
 from ._table import TableTags, remember, table
 
 
@@ -72,7 +73,9 @@ class _RiskStep(NamedTuple):
     offset: float
 
     def apply(self, cols):
-        values = np.stack([v[spec.indices(cols[j]), 0] for j, spec, v in self.columns])
+        values = np.stack(
+            [v[spec.indices(column(cols, j, spec)), 0] for j, spec, v in self.columns]
+        )
         score = np.average(values, axis=0, weights=self.weights)
         return (self.scale * (score - self.offset))[:, None]
 
@@ -133,6 +136,10 @@ class SurvivalRanker(TableTags, BaseEstimator):
     per step. Set random_state to an integer for repeatable sampling.
     weighting='spread' weights selected updates by their ranking scores.
     center=True subtracts the mean training update at each step.
+
+    interactions=None keeps individual columns. Use "pairwise" for all
+    pairs or a sequence of groups of names or zero-based column indices
+    to add joint categories or bins. interactions_ stores resolved indices.
     """
 
     def __init__(
@@ -150,6 +157,7 @@ class SurvivalRanker(TableTags, BaseEstimator):
         max_delta=0.5,
         center=False,
         random_state=None,
+        interactions=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -163,6 +171,7 @@ class SurvivalRanker(TableTags, BaseEstimator):
         self.max_delta = max_delta
         self.center = center
         self.random_state = random_state
+        self.interactions = interactions
 
     def fit(self, X, y):
         """Compute expected events with Breslow handling of tied times."""
@@ -197,7 +206,9 @@ class SurvivalRanker(TableTags, BaseEstimator):
 
             return np.column_stack((events, expected)), correction
 
-        self.steps_ = train(self, cols, [0.0], objective, aggregate=_risk_aggregation(self))
+        self.steps_ = train(
+            self, cols, [0.0], objective, names=names, aggregate=_risk_aggregation(self)
+        )
         remember(self, cols, names)
         return self
 
