@@ -70,50 +70,17 @@ class TargetStatistic:
 def cv_splitter(
         indexes: np.ndarray,
         target_array: np.ndarray,
-        split: Tuple[Union[int, BaseCrossValidator]] = (3, 3),
-) -> List[Tuple[List[int], List[int]]]:
-    """Function to create train and test indexes to fit target encoding.
-        Args:
-            indexes (npt.ArrayLike): Indexes of dataset for encoding.
-            target_array (npt.ArrayLike): targets for encoding "x_array".
-
-            split (tuple[Union[int, BaseCrossValidator]): tuple of int or
-                cross-validator classes.
-
-                If split len is 0, then algorithm
-                will encode features without cross-validation.
-                This situation features will over-fit on target.
-
-                If split len is 1, algorithm will encode features by using
-                cross-validation on folds.
-                In this situation you will not overfit on tests,
-                but when you will validate, your score may over-fit.
-
-                If split len is 2, algorithm will separate data on first folds,
-                afterwords will encode features by using cross-validation
-                on second folds. This situation is the best way to
-                avoid over-fit, but algorithm will use small data for encode.
-
-        Returns:
-            List[Tuple[List[int], List[int]]]: Train and Test indexes to fit
-                target encoding.
-    """
-
-    split = tuple(check_cv(x_split) for x_split in split)
-    len_of_split = len(split)
-
-    if len_of_split == 0:
+        split: Tuple[Union[int, BaseCrossValidator], ...] = (3, 3),
+) -> List[Tuple[np.ndarray, np.ndarray]]:
+    """Return original row indices, optionally subdividing each held-out block."""
+    if not split:
         return [(indexes, indexes)]
 
     result = []
-    for cv_split in split:
-        for tr_index, val_index in cv_split.split(indexes, target_array):
-            if len_of_split > 1:
-                result.extend(
-                    cv_splitter(
-                        indexes=indexes[val_index],
-                        target_array=target_array[val_index],
-                        split=tuple(x_split for x_split in split[1:])
-                    )
-                )
-            return [(tr_index, val_index)]
+    cv = check_cv(split[0])
+    for train, valid in cv.split(indexes, target_array):
+        if len(split) == 1:
+            result.append((indexes[train], indexes[valid]))
+        else:
+            result.extend(cv_splitter(indexes[valid], target_array[valid], split[1:]))
+    return result

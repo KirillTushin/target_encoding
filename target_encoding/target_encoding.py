@@ -233,6 +233,13 @@ class TargetEncoderRegressor(TargetEncoder):
         super().__init__(alpha, max_bins)
         self.used_features = used_features
 
+    def fit(self, dataset, target_array):
+        """Learn the column ranking once, using training rows only."""
+        super().fit(dataset, target_array)
+        spread = self.transform_test(dataset).std(axis=0)
+        self.selected_features_ = np.argsort(-spread, kind="stable")[:self.used_features]
+        return self
+
     def predict(self, dataset: np.ndarray) -> np.ndarray:
         """Prediction for each object by using target encoding.
 
@@ -245,10 +252,7 @@ class TargetEncoderRegressor(TargetEncoder):
         """
 
         new_x = self.transform_test(dataset)
-        use_features = np.argsort(new_x.std(axis=0))[-self.used_features:]
-
-        mean = np.mean(new_x[:, use_features], axis=1)
-        return mean
+        return np.mean(new_x[:, self.selected_features_], axis=1)
 
 
 class TargetEncoderClassifier(TargetEncoderRegressor):
