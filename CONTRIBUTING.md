@@ -16,6 +16,7 @@ The optional hooks use the active environment's Ruff. Run `pre-commit install` i
 - `_table.py` validates dense inputs and preserves the feature schema.
 - `_columns.py` learns interval boundaries, category codes and smoothed means. The 1.x statistic remains in `_statistics.py`.
 - `_interactions.py` resolves column groups, caches partitions and combines their codes.
+- `_selection.py` estimates leave-one-out gains for automatic pairs.
 - `_boost.py` selects features and fits additive steps for all three prediction tasks.
 - `survival.py` computes risk updates and concordance.
 - `_splits.py` maps each nested block back to original row indices and checks coverage and separation.

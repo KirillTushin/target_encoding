@@ -139,7 +139,11 @@ class SurvivalRanker(TableTags, BaseEstimator):
 
     interactions=None keeps individual columns. Use "pairwise" for all
     pairs or a sequence of groups of names or zero-based column indices
-    to add joint categories or bins. interactions_ stores resolved indices.
+    to add joint categories or bins. "auto" screens up to 24 inputs and keeps
+    up to max_interactions pairs (default 1). interaction_alpha overrides
+    smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
+    and alpha otherwise. interactions_ stores resolved indices and
+    interaction_scores_ contains estimated gains for automatic pairs.
     """
 
     def __init__(
@@ -158,6 +162,8 @@ class SurvivalRanker(TableTags, BaseEstimator):
         center=False,
         random_state=None,
         interactions=None,
+        max_interactions=1,
+        interaction_alpha=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -172,6 +178,8 @@ class SurvivalRanker(TableTags, BaseEstimator):
         self.center = center
         self.random_state = random_state
         self.interactions = interactions
+        self.max_interactions = max_interactions
+        self.interaction_alpha = interaction_alpha
 
     def fit(self, X, y):
         """Compute expected events with Breslow handling of tied times."""
@@ -206,8 +214,18 @@ class SurvivalRanker(TableTags, BaseEstimator):
 
             return np.column_stack((events, expected)), correction
 
+        initial = None
+        if isinstance(self.interactions, str) and self.interactions == "auto":
+            counts = np.bincount(day)[::-1].cumsum()[::-1]
+            initial = (events - np.cumsum(deaths / counts)[day])[:, None]
         self.steps_ = train(
-            self, cols, [0.0], objective, names=names, aggregate=_risk_aggregation(self)
+            self,
+            cols,
+            [0.0],
+            objective,
+            names=names,
+            selection_target=initial,
+            aggregate=_risk_aggregation(self),
         )
         remember(self, cols, names)
         return self

@@ -8,6 +8,7 @@ from sklearn.model_selection import KFold
 
 from ._columns import statistics
 from ._interactions import Partitions, column, resolve
+from ._selection import select, settings
 from ._table import validate_bins
 
 
@@ -46,7 +47,7 @@ def validate(model):
     return schedule
 
 
-def _held_out_merit(cols, values, model, bins, groups):
+def _held_out_merit(cols, values, model, bins, groups, smoothing):
     """Estimate utility for selection inside the training set only."""
     skills = np.zeros(len(cols) + len(groups))
     for tr, va in KFold(3, shuffle=True, random_state=17).split(values):
@@ -55,7 +56,8 @@ def _held_out_merit(cols, values, model, bins, groups):
         test = tuple(x[va] for x in cols)
         for j in range(len(skills)):
             spec, ids, counts = parts.get(j, bins)
-            means = statistics(ids, counts, values[tr], model.alpha, prior)
+            alpha = model.alpha if j < len(cols) else smoothing
+            means = statistics(ids, counts, values[tr], alpha, prior)
             delta = means[spec.indices(column(test, j, spec))] - prior
             skills[j] += np.sum(delta * (2 * (values[va] - prior) - delta))
     return skills
@@ -80,11 +82,24 @@ def train(
     n = len(cols[0])
     raw = np.tile(start, (n, 1))
     steps = []
-    groups = resolve(model.interactions, len(cols), names)
+    auto, smoothing = settings(model, model.alpha)
+    if auto:
+        groups, gains = select(
+            cols,
+            selection_target,
+            max(schedule),
+            model.binning,
+            model.alpha,
+            smoothing,
+            model.max_interactions,
+        )
+    else:
+        groups = resolve(model.interactions, len(cols), names)
+        gains = np.empty(0)
     parts = Partitions(cols, groups, model.binning, reuse=model.n_iter > len(schedule))
     shortlist = np.arange(len(cols) + len(groups))
     if selection == "validation":
-        merit = _held_out_merit(cols, selection_target, model, schedule[0], groups)
+        merit = _held_out_merit(cols, selection_target, model, schedule[0], groups, smoothing)
         shortlist = np.argsort(-merit, kind="stable")[: model.used_features]
     for i in range(model.n_iter):
         bins = schedule[i % len(schedule)]
@@ -94,7 +109,8 @@ def train(
         prior = targets.mean(axis=0)
         for j in shortlist:
             spec, ids, counts = parts.get(j, bins)
-            means = statistics(ids, counts, targets, model.alpha, prior)
+            alpha = model.alpha if j < len(cols) else smoothing
+            means = statistics(ids, counts, targets, alpha, prior)
             values = update(means)
             candidates.append((j, spec, values, ids))
             if aggregate is None:
@@ -115,6 +131,7 @@ def train(
                 _, _, values, ids = candidates[k]
                 raw += scale * values[ids]
     model.interactions_ = groups
+    model.interaction_scores_ = gains
     return steps
 
 

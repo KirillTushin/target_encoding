@@ -14,6 +14,24 @@ An interaction groups rows by the tuple of their individual codes. String catego
 
 `TargetEncoder.fit_transform` learns every boundary, group and mean again inside each fold. The joint columns follow the original ones in the requested order, with one value per class for multiclass targets. For the predictors, each group competes for the same `used_features` slots as individual columns. Each step uses its current bin resolution. The fitted `interactions_` tuple maps the extra feature positions back to input indices, starting at `n_features_in_`. Selection by spread can favor sparse groups. Check the effect on new rows before enabling a long list.
 
+## Automatic pair selection
+
+With `interactions="auto"`, the model screens pairs once per fit. It uses up to 4,096 training rows, sampled without replacement with a fixed seed of 17 for larger inputs. Numeric screening uses the largest bin count in the schedule, capped at eight. Columns with one observed level or over 64 observed levels are excluded from the search. All original columns remain available to the estimator.
+
+1. Estimate the squared error of each individual table using a leave-one-out mean. Keep up to 24 inputs with the highest gain over the leave-one-out global mean.
+2. Score their joint tables the same way, at most 276 pairs. Subtract the larger of zero and the two marginal gains. Sort by this incremental gain, breaking ties in input order. Keep at most `max_interactions` positive pairs. The default limit is one.
+3. Learn the selected tables on **all** fitting rows at the requested resolutions. The usual `used_features` limit still applies. Increasing `interaction_alpha` shrinks rare joint cells toward the prior. It defaults to `max(alpha, 20)` in auto mode. Explicit groups and all pairs use `alpha` unless overridden.
+
+For a centered target, cell size m, cell sum S, sample size n and smoothing a, the estimate excluding row i is
+
+```text
+(S − yᵢ × (1 + a / (n − 1))) / (m − 1 + a)
+```
+
+A singleton receives the leave-one-out prior. The implementation uses sums and sums of squares by group. The predictor uses numeric targets for regression, one-hot class indicators for classification, and initial martingale residuals for survival. This calculation holds the bin boundaries and working targets fixed. It is an inexpensive screening heuristic. The fitted `interaction_scores_` are in squared target units, and can be optimistic after ranking many pairs. Searching the top 24 columns may miss a pure interaction with weak marginal signal on wide inputs.
+
+For `TargetEncoder.fit_transform`, screening and binning repeat independently inside each training fold. The extra columns are named `interaction_1`, `interaction_2` and so on, up to the smaller of the limit and the number of possible pairs. Each column holds that rank's encoding in the current fold. Unfilled positions use the training prior. Multiclass outputs retain one column per class per rank. At inference `interactions_` describes the selection fitted on all training rows. Setting `interactions=None` disables the search.
+
 ## A regression step
 
 Suppose the mean price is 100. Two items in a group sold for 115 and 125. Their residuals are 15 and 25. With alpha 10 and global mean residual zero, the group adds (15 + 25) / (2 + 10) = 3.333. With one selected feature and learning rate 0.5 the next prediction is 101.667. The next step fits the remaining residuals.

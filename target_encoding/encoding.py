@@ -9,6 +9,7 @@ from sklearn.utils.validation import check_is_fitted
 
 from ._columns import BaseTargetEncoder
 from ._interactions import Partitions, column, resolve
+from ._selection import select, settings
 from ._splits import cv_splitter
 from ._table import TableTags, continuous, remember, table, target, validate_bins
 
@@ -32,7 +33,13 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
 
     interactions=None keeps individual columns. Use "pairwise" for all
     pairs or a sequence of groups of names or zero-based column indices
-    to add joint categories or bins. interactions_ stores resolved indices.
+    to add joint categories or bins. "auto" screens up to 24 inputs and keeps
+    up to max_interactions pairs (default 1). interaction_alpha overrides
+    smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
+    and alpha otherwise. interactions_ stores resolved indices and
+    interaction_scores_ contains estimated gains for automatic pairs.
+    In auto mode fit_transform selects independently within each fold.
+    Output slots are ordered by gain. Unused slots contain the fold prior.
     """
 
     classes_: np.ndarray
@@ -46,6 +53,8 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         *,
         target_type="auto",
         interactions=None,
+        max_interactions=1,
+        interaction_alpha=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -53,6 +62,8 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         self.binning = binning
         self.target_type = target_type
         self.interactions = interactions
+        self.max_interactions = max_interactions
+        self.interaction_alpha = interaction_alpha
 
     def _outputs(self, y):
         kind = self.target_type
@@ -90,13 +101,24 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         if isinstance(split, str) and split == "auto":
             split = (3, 3) if binary and len(raw) >= 9 else min(5, len(raw))
 
-        groups = resolve(self.interactions, len(cols), names)
-        size = len(cols) + len(groups)
+        auto, smoothing = settings(self, alpha)
+        fixed = () if auto else resolve(self.interactions, len(cols), names)
+        slots = min(self.max_interactions, len(cols) * (len(cols) - 1) // 2) if auto else len(fixed)
+        size = len(cols) + slots
 
         def learn(inputs, v):
+            if auto:
+                groups, gains = select(inputs, v, bins, binning, alpha, smoothing, slots)
+            else:
+                groups, gains = fixed, np.empty(0)
             parts = Partitions(inputs, groups, binning)
-            for i in range(size):
-                yield BaseTargetEncoder(alpha, bins, binning)._fit_partition(parts.get(i, bins), v)
+            encoders = []
+            for i in range(len(inputs) + len(groups)):
+                strength = alpha if i < len(inputs) else smoothing
+                encoders.append(
+                    BaseTargetEncoder(strength, bins, binning)._fit_partition(parts.get(i, bins), v)
+                )
+            return encoders, groups, gains
 
         result = None
         if training:
@@ -108,12 +130,18 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
             for train, valid in cv_splitter(np.arange(len(raw)), raw, tuple(split)):
                 inputs = tuple(x[train] for x in cols)
                 test = tuple(x[valid] for x in cols)
-                for i, model in enumerate(learn(inputs, values[train])):
+                encoders, _, _ = learn(inputs, values[train])
+                if len(encoders) < size:
+                    result[valid, len(encoders) * width :] = np.tile(
+                        values[train].mean(axis=0), size - len(encoders)
+                    )
+                for i, model in enumerate(encoders):
                     result[valid, i * width : (i + 1) * width] = model.transform(
                         column(test, i, model.spec)
                     )
-        self._encodings = list(learn(cols, values))
-        self.interactions_ = groups
+        self._encodings, self.interactions_, self.interaction_scores_ = learn(cols, values)
+        self._rank_slots = slots if auto else 0
+        self._padding = np.tile(values.mean(axis=0), size - len(self._encodings))
         remember(self, cols, names)
         self.alpha_ = alpha
         self.max_bins_ = bins
@@ -141,9 +169,10 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     def transform(self, X):
         """Apply frozen statistics without reading targets."""
         cols, _ = table(X, self)
-        return np.column_stack(
-            [enc.transform(column(cols, i, enc.spec)) for i, enc in enumerate(self._encodings)]
-        )
+        blocks = [enc.transform(column(cols, i, enc.spec)) for i, enc in enumerate(self._encodings)]
+        if len(getattr(self, "_padding", ())):
+            blocks.append(np.broadcast_to(self._padding, (len(cols[0]), len(self._padding))))
+        return np.column_stack(blocks)
 
     def transform_train(self, dataset, target_array):
         return self.fit_transform(dataset, target_array)
@@ -164,7 +193,11 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
             names = supplied
         if names is None:
             names = np.array([f"x{i}" for i in range(self.n_features_in_)], dtype=object)
-        if getattr(self, "interactions_", ()):
+        if getattr(self, "_rank_slots", 0):
+            names = np.asarray(
+                [*names, *(f"interaction_{i + 1}" for i in range(self._rank_slots))], dtype=object
+            )
+        elif getattr(self, "interactions_", ()):
             extra = [" & ".join(str(names[i]) for i in group) for group in self.interactions_]
             names = np.asarray([*names, *extra], dtype=object)
         if self.n_outputs_ > 1:

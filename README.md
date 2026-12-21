@@ -55,6 +55,19 @@ print(encoder.get_feature_names_out()[-2:])  # x0 & x1, x2 & x3
 
 With named columns use `interactions=[("city", "age")]`. Each row is grouped by city and the bin of its age. The original columns stay in place. Groups may contain more than two columns. The default is `None`. Use `"pairwise"` for all pairs on small tables. With 45 columns this adds 990 candidates, so compare a short list on held-out data first. [How joint features work](docs/algorithms.md#joint-features)
 
+### Let the estimator choose pairs
+
+```python
+model = TargetEncodingClassifier(
+    interactions="auto", max_interactions=3, interaction_alpha=20
+).fit(X_train, y_train)
+
+for pair, gain in zip(model.interactions_, model.interaction_scores_):
+    print(pair, gain)
+```
+
+The same options work with the regressor, encoder and survival ranker. Automatic selection keeps at most one pair by default. A pair must improve the estimated squared error over both individual columns and the global mean. Gains are screening scores on training data. Check performance on separate rows. For the encoder, automatic columns represent ranks and may contain different pairs across folds. Use explicit pairs when column identity matters. [Selection details](docs/algorithms.md#automatic-pair-selection)
+
 ## Learn feature weights with Ridge
 
 A linear model can learn how much to trust each column. The pipeline below creates out-of-fold features inside each training set, then encodes new rows with statistics learned on that entire training set.

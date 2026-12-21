@@ -17,7 +17,7 @@ def resolve(interactions, width, names):
     if isinstance(interactions, str) and interactions == "pairwise":
         return tuple(combinations(range(width), 2))
     if not isinstance(interactions, (tuple, list)):
-        raise ValueError("interactions must be None, 'pairwise', or a sequence of groups.")
+        raise ValueError("interactions must be None, 'auto', 'pairwise', or a sequence of groups.")
     lookup = {} if names is None else {name: i for i, name in enumerate(names)}
     groups = []
     seen = set()

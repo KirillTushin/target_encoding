@@ -70,6 +70,8 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         learning_rate=1.0,
         selection="spread",
         interactions=None,
+        max_interactions=1,
+        interaction_alpha=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -79,6 +81,8 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         self.learning_rate = learning_rate
         self.selection = selection
         self.interactions = interactions
+        self.max_interactions = max_interactions
+        self.interaction_alpha = interaction_alpha
 
     def _learn(self, cols, names, start, objective, values, *, probability_mean=False):
         steps = train(
@@ -110,7 +114,11 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
 
     interactions=None keeps individual columns. Use "pairwise" for all
     pairs or a sequence of groups of names or zero-based column indices
-    to add joint categories or bins. interactions_ stores resolved indices.
+    to add joint categories or bins. "auto" screens up to 24 inputs and keeps
+    up to max_interactions pairs (default 1). interaction_alpha overrides
+    smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
+    and alpha otherwise. interactions_ stores resolved indices and
+    interaction_scores_ contains estimated gains for automatic pairs.
     """
 
     def __init__(
@@ -124,6 +132,8 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
         learning_rate=0.5,
         selection="spread",
         interactions=None,
+        max_interactions=1,
+        interaction_alpha=None,
     ):
         super().__init__(
             alpha,
@@ -134,6 +144,8 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
             learning_rate=learning_rate,
             selection=selection,
             interactions=interactions,
+            max_interactions=max_interactions,
+            interaction_alpha=interaction_alpha,
         )
 
     def fit(self, X, y):
@@ -160,7 +172,11 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
 
     interactions=None keeps individual columns. Use "pairwise" for all
     pairs or a sequence of groups of names or zero-based column indices
-    to add joint categories or bins. interactions_ stores resolved indices.
+    to add joint categories or bins. "auto" screens up to 24 inputs and keeps
+    up to max_interactions pairs (default 1). interaction_alpha overrides
+    smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
+    and alpha otherwise. interactions_ stores resolved indices and
+    interaction_scores_ contains estimated gains for automatic pairs.
     """
 
     def __init__(
@@ -174,6 +190,8 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
         learning_rate=0.8,
         selection="spread",
         interactions=None,
+        max_interactions=1,
+        interaction_alpha=None,
     ):
         super().__init__(
             alpha,
@@ -184,6 +202,8 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
             learning_rate=learning_rate,
             selection=selection,
             interactions=interactions,
+            max_interactions=max_interactions,
+            interaction_alpha=interaction_alpha,
         )
 
     def fit(self, X, y):
