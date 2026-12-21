@@ -1,0 +1,184 @@
+"""Public behavior of the redesign, including independent reference calculations."""
+
+import pickle
+
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.base import clone
+from sklearn.compose import ColumnTransformer
+from sklearn.exceptions import NotFittedError
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GridSearchCV, KFold
+from sklearn.pipeline import make_pipeline
+
+from target_encoding import TargetEncoder, TargetEncodingClassifier, TargetEncodingRegressor
+from target_encoding.survival import SurvivalRanker, concordance_index
+
+
+def test_missing_unknown_and_integer_boundaries():
+    X = pd.DataFrame(
+        {
+            "a": ["a", None, "a", "b", None],
+            "b": [2.0, np.nan, 2.0, 4.0, np.nan],
+            "c": pd.array([2, None, 2, 4, None], dtype="Int64"),
+        }
+    )
+    enc = TargetEncoder(alpha=0).fit(X, [1, 3, 5, 7, 9])
+    z = pd.DataFrame(
+        {"a": [pd.NA, "a", "other"], "b": [np.nan, 2.0, 20.0], "c": [np.nan, 2.0, 20.0]}
+    )
+    np.testing.assert_array_equal(enc.transform(z), [[6] * 3, [3] * 3, [5] * 3])
+    enc.fit([[np.nan], [np.nan]], [2, 4])
+    np.testing.assert_array_equal(enc.transform([[np.nan], [1.0], [0.0]]), [[3.0]] * 3)
+
+
+@pytest.mark.parametrize("kind", ["uniform", "quantile"])
+def test_unoccupied_intervals_and_missing_have_prior(kind):
+    enc = TargetEncoder(alpha=0, binning=kind, max_bins=3).fit(
+        [[0.0], [1.0], [2.0], [100.0]], [1, 1, 1, 5]
+    )
+    assert enc.transform([[np.nan]])[0, 0] == 2
+    if kind == "uniform":
+        assert enc.transform([[50.0]])[0, 0] == 2
+
+
+def test_cross_fit_masked_labels_and_rare_class():
+    x = np.arange(36).reshape(12, 3)
+    y = np.array(["cat", "rare", "cat", "dog"] + ["cat", "dog"] * 4)
+    est = TargetEncoder(split=3, max_bins=2, binning="quantile")
+    a = est.fit_transform(x, y)
+    assert a.shape == (12, 9)
+    assert list(est.classes_) == ["cat", "dog", "rare"]
+    np.testing.assert_allclose(a.reshape(12, 3, 3).sum(2), 1)
+    np.testing.assert_allclose(a[:4, 2::3], 0)
+    assert list(est.get_feature_names_out())[:3] == ["x0_cat", "x0_dog", "x0_rare"]
+    for _tr, va in KFold(3).split(x):
+        changed = y.copy()
+        changed[va] = np.roll(changed[va], 1)
+        np.testing.assert_array_equal(est.fit_transform(x, changed)[va], a[va])
+    assert est.fit_transform(x, np.arange(12)).shape == (12, 3)
+    assert not hasattr(est, "classes_")
+
+
+@pytest.mark.parametrize("cls", [TargetEncodingClassifier, TargetEncodingRegressor])
+@pytest.mark.parametrize("selection", ["spread", "validation"])
+def test_iterative_public_contract(cls, selection):
+    x = np.tile([[0, 1], [1, 2], [2, 4]], (20, 1))
+    y = np.array(["x", "z", "y"] * 20) if cls is TargetEncodingClassifier else x[:, 0] - 1.0
+    est = cls(alpha=0, max_bins=(4, 8), n_iter=6, learning_rate=0.65, selection=selection)
+    with pytest.raises(NotFittedError):
+        est.predict(x)
+    fitted = clone(est).fit(x, y)
+    p = pickle.loads(pickle.dumps(fitted))
+    np.testing.assert_array_equal(p.predict(x[:1]), p.predict(x)[:1])
+    assert p.score(x, y) > 0.99
+    if cls is TargetEncodingClassifier:
+        np.testing.assert_allclose(p.predict_proba(x).sum(axis=1), 1)
+        np.testing.assert_array_equal(p.classes_, ["x", "y", "z"])
+    fitted.fit(x[:, :1], y)
+    with pytest.raises(ValueError, match="expecting"):
+        fitted.predict(x)
+
+
+def test_classifier_and_encoder_pipeline():
+    x = pd.DataFrame({"city": ["a", "b", "c"] * 30, "value": np.arange(90)})
+    y = np.array(["A", "B", "C"] * 30)
+    e = TargetEncoder(split=3)
+    pipeline = make_pipeline(ColumnTransformer([("e", e, ["city"])]), LogisticRegression())
+    search = GridSearchCV(
+        pipeline, {"columntransformer__e__alpha": [1, 3]}, cv=3, error_score="raise"
+    )
+    assert search.fit(x, y).best_score_ == 1
+    assert (
+        GridSearchCV(TargetEncodingClassifier(), {"n_iter": [1, 4]}, cv=3, error_score="raise")
+        .fit(x, y)
+        .best_score_
+        == 1
+    )
+    if hasattr(e, "set_output"):
+        frame = e.set_output(transform="pandas").fit_transform(x.set_index("value"), y)
+        assert list(frame.columns) == ["city_A", "city_B", "city_C"]
+        assert frame.index.equals(pd.Index(x.value))
+
+
+def test_event_time_and_ties_match_direct_pairs():
+    rng = np.random.default_rng(42)
+    for _ in range(10):
+        y = np.column_stack([rng.integers(2, size=50), rng.integers(5, size=50)])
+        risk = rng.integers(4, size=50)
+        pairs = [
+            (risk[i] > risk[j]) + 0.5 * (risk[i] == risk[j])
+            for i, (ev, t) in enumerate(y)
+            for j, (other, u) in enumerate(y)
+            if ev and (t < u or (t == u and not other))
+        ]
+        assert concordance_index(y, risk) == np.mean(pairs)
+    with pytest.raises(ValueError, match="comparable"):
+        concordance_index([[1, 1], [1, 1]], [0, 0])
+    with pytest.raises(ValueError, match="risk"):
+        concordance_index([[1, 1]], [np.nan])
+
+
+@pytest.mark.parametrize("objective", ["residual", "hazard"])
+def test_censored_model_and_structured_target(objective):
+    x = np.arange(100).reshape(-1, 1)
+    y = np.column_stack((x[:, 0] % 4 != 0, x[:, 0] + 1))
+    model = SurvivalRanker(n_iter=6, max_bins=(4, 2, 8), learning_rate=1.5, objective=objective)
+    assert model.fit(x, y).score(x, y) > 0.9
+    structured = np.rec.fromarrays([y[:, 0].astype(bool), y[:, 1]], names="event,time")
+    other = clone(model).fit(x, structured)
+    np.testing.assert_array_equal(other.predict(x[:4]), model.predict(x)[:4])
+
+
+@pytest.mark.parametrize(
+    "y", [[[0, 5], [0, 6]], [[1, 4], [2, 3]], [[1, -1], [0, 4]], [[0, np.nan], [1, 2]], [3, 4]]
+)
+def test_bad_event_outcomes(y):
+    with pytest.raises(ValueError):
+        SurvivalRanker().fit([[0], [1]], y)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"max_bins": ()},
+        {"learning_rate": 0},
+        {"selection": "random"},
+        {"n_iter": 0},
+        {"used_features": 0},
+    ],
+)
+def test_bad_predictor_settings(params):
+    with pytest.raises(ValueError):
+        TargetEncodingRegressor(**params).fit([[1], [2]], [0, 1])
+
+
+def test_errors_and_refit():
+    for Y in ([1, 1], [0.3, 0.5]):
+        with pytest.raises(ValueError):
+            TargetEncodingClassifier().fit([[0], [1]], Y)
+    with pytest.raises(ValueError):
+        TargetEncoder(target_type="binary").fit([[0], [1], [2]], [0, 1, 2])
+    with pytest.raises(ValueError):
+        TargetEncoder(target_type="bad").fit([[0], [1]], [0, 1])
+    with pytest.raises(ValueError):
+        TargetEncoder(split=None).fit_transform([[0], [1]], [0, 1])
+    with pytest.raises(ValueError):
+        TargetEncoder().fit([[0], [1]], [np.nan, 1])
+    with pytest.raises(ValueError):
+        TargetEncoder().fit([[0], [np.inf]], [0, 1])
+    with pytest.raises(ValueError):
+        TargetEncoder().fit(pd.DataFrame([[2, 1]], columns=["a", "a"]), [0])
+    with pytest.raises(ValueError):
+        TargetEncoder().fit_transform([[1], [2]])
+    with pytest.raises(ValueError):
+        TargetEncoder().fit([[1 + 2j], [2]], [0, 1])
+    with pytest.raises(ValueError):
+        TargetEncoder().fit([[1], [2]], [0, 1j])
+    with pytest.raises(TypeError):
+        TargetEncoder().fit_transform([[1], [2]], [1, 2], extra=0)
+    with pytest.raises(ValueError):
+        SurvivalRanker(objective="wrong").fit([[0], [1]], [[1, 2], [0, 3]])
+    e = TargetEncoder(target_type="binary").fit([[0], [0]], ["yes", "no"])
+    np.testing.assert_array_equal(e.transform([[0]]), [[0.5]])

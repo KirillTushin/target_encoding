@@ -1,0 +1,14 @@
+{
+  "seed_per_fold": 20261221,
+  "classifier": {"binning":"quantile","max_bins":[4,8,16],"n_iter":12,"learning_rate":0.8,"used_features":10,"alpha":10},
+  "regressor": {"binning":"quantile","max_bins":[8,16,32],"n_iter":24,"learning_rate":0.5,"used_features":3,"alpha":10},
+  "encoder_classification": {"binning":"quantile","max_bins":16,"alpha":5,"split":5},
+  "encoder_regression": {"binning":"quantile","max_bins":30,"alpha":10,"split":5},
+  "survival": {"binning":"quantile","max_bins":[4,2,8],"n_iter":6,"learning_rate":1.5,"used_features":25,"alpha":10,"objective":"hazard"},
+  "gates": {
+    "binary":[10,7,0.002,0.01],
+    "multiclass":[10,7,0.01,0.05],
+    "regression":[10,7,0.01,0.05],
+    "survival":[6,5,0.005,0.01]
+  }
+}

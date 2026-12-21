@@ -3,8 +3,11 @@
 from numbers import Integral
 
 import numpy as np
-from sklearn.base import ClassifierMixin, RegressorMixin
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
+from sklearn.utils.multiclass import check_classification_targets
 
+from ._boost import infer, softmax, train
+from ._table import TableTags, continuous, remember, table, target
 from .encoding import TargetEncoder
 
 
@@ -53,3 +56,113 @@ class TargetEncoderClassifier(ClassifierMixin, _TargetPredictor):
     def predict(self, dataset):
         """Predict the more probable class, resolving ties as class zero."""
         return np.argmax(self.predict_proba(dataset), axis=1)
+
+
+class _AdditiveEstimator(TableTags, BaseEstimator):
+    def __init__(
+        self,
+        alpha=10,
+        max_bins=30,
+        used_features=10,
+        binning="uniform",
+        *,
+        n_iter=1,
+        learning_rate=1.0,
+        selection="spread",
+    ):
+        self.alpha = alpha
+        self.max_bins = max_bins
+        self.used_features = used_features
+        self.binning = binning
+        self.n_iter = n_iter
+        self.learning_rate = learning_rate
+        self.selection = selection
+
+    def _learn(self, cols, names, start, objective, values):
+        steps = train(
+            self, cols, start, objective, selection=self.selection, selection_target=values
+        )
+        self.steps_ = steps
+        self.intercept_ = start
+        self.selected_features_ = np.array([j for j, _, _ in steps[0].columns])
+        remember(self, cols, names)
+
+    def _raw(self, X):
+        cols, _ = table(X, self)
+        return infer(cols, self.intercept_, self.steps_)
+
+
+class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
+    """Estimate a numeric response with smoothed means of residuals.
+
+    n_iter=1 uses a single average. Further iterations fit residuals, each
+    scaled by learning_rate. A tuple of max_bins cycles over resolutions.
+    selection='validation' screens features by three-fold prediction error.
+    """
+
+    def fit(self, X, y):
+        """Learn additive steps on training data."""
+        cols, names = table(X)
+        values = continuous(target(y, len(cols[0])))[:, None]
+        self._learn(
+            cols, names, values.mean(axis=0), lambda raw: (values - raw, lambda m: m), values
+        )
+        return self
+
+    def predict(self, X):
+        """Predict one real value per row."""
+        return self._raw(X)[:, 0]
+
+
+class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
+    """Classify with smoothed target means or additive logit corrections.
+
+    One step averages class probabilities. Multiple steps use diagonal
+    Newton corrections with bounded updates and softmax normalization.
+    Binary and multiclass outputs follow classes_ order.
+    """
+
+    def fit(self, X, y):
+        """Fit one shared partition per column across all classes."""
+        cols, names = table(X)
+        labels = target(y, len(cols[0]))
+        check_classification_targets(labels)
+        classes, ids = np.unique(labels, return_inverse=True)
+        if len(classes) < 2:
+            raise ValueError("Only one class found. At least 2 classes are required.")
+        k = len(classes)
+        values = np.eye(k)[ids.ravel()]
+        prior = values.mean(axis=0)
+        if self.n_iter == 1:
+            if self.learning_rate != 1:
+                raise ValueError("Use learning_rate=1 for one-step class probabilities.")
+            start = np.zeros(k)
+
+            def objective(raw):
+                return values, lambda m: m
+        else:
+            start = np.log(prior)
+
+            def objective(raw):
+                p = softmax(raw)
+
+                def correction(means):
+                    step = means[:, :k] / np.maximum(means[:, k:], 1e-6)
+                    return np.clip(step * (k - 1) / k, -2, 2)
+
+                return np.column_stack((values - p, p * (1 - p))), correction
+
+        self._learn(cols, names, start, objective, values)
+        self.classes_ = classes
+        self.logit_ = self.n_iter > 1
+        return self
+
+    def predict_proba(self, X):
+        """Return probabilities in classes_ order."""
+        raw = self._raw(X)
+        return softmax(raw) if self.logit_ else raw / raw.sum(axis=1, keepdims=True)
+
+    def predict(self, X):
+        """Predict the most probable class, resolving ties by classes_ order."""
+        pred = self.predict_proba(X)
+        return self.classes_[np.argmax(pred, axis=1)]
