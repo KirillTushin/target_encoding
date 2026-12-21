@@ -81,3 +81,13 @@ model = SurvivalRanker(
 model.fit(X, y)
 assert np.isfinite(model.predict(X)).all()
 ```
+
+## Parallel execution
+
+`n_jobs` limits the number of threads within a single call. Positive integers set the limit directly. Negative integers follow joblib conventions, so `-1` allows all available CPUs and `-2` reserves one, with a minimum of one worker. Zero raises an error. `None` uses the joblib context's effective count, which defaults to one. The implementation uses a local thread pool even when the surrounding joblib backend uses processes.
+
+- The encoder can cross-fit independent folds concurrently. Each fold fits its own partitions and selects its own pairs. Workers write to disjoint rows. If the estimated input copies exceed 256 MiB, folds run in sequence and columns can run concurrently within a fold.
+- Predictors can score independent pairs, validation folds and groups of columns concurrently. Every boosting step waits for the previous step. Ranking uses input order to break ties. Predictions split by rows to preserve the order of updates within each row.
+- The scheduler starts threads only for sufficiently large blocks. Small tables benefit from computing several histograms in one pass over disjoint ranges of group codes. Separate smoothing strengths use separate batches. Tables fitted on the full training rows can reuse the bin assignments from pair selection when the resolution matches.
+
+Use one level of parallelism at a time. For parallel outer cross-validation, set `n_jobs=1` on the inner model. To compare settings on your machine, prepare the [benchmark data](../experiments/v2/README.md) and run `python -m experiments.v2.parallel` from the repository root. The script checks predictions across worker counts and records wall times after warm-up.

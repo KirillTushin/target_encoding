@@ -38,7 +38,7 @@ def _resolve(name):
     return matches[0].load()()
 
 
-def make_target_pipeline(estimator="ridge", *, encoder=None, include_input=False):
+def make_target_pipeline(estimator="ridge", *, encoder=None, include_input=False, n_jobs=None):
     """Make a Pipeline with cloned encoder and estimator steps.
 
     Pass a scikit-learn predictor or the name of a trusted installed factory.
@@ -46,6 +46,8 @@ def make_target_pipeline(estimator="ridge", *, encoder=None, include_input=False
     Set include_input=True to concatenate standardized numeric inputs and
     standardized encodings. Each scaler is fitted inside the training fold.
     Cross-fit inside each outer training fold by fitting this entire pipeline.
+    n_jobs overrides the cloned encoder's thread count when supplied.
+    The final estimator keeps its own settings.
     """
     if encoder is None:
         encoder = TargetEncoder(
@@ -63,6 +65,8 @@ def make_target_pipeline(estimator="ridge", *, encoder=None, include_input=False
     ):
         raise TypeError("Expected a scikit-learn estimator with fit, predict and get_params.")
     encoder = clone(encoder)
+    if n_jobs is not None:
+        encoder.set_params(n_jobs=n_jobs)
     if include_input:
         scaled = Pipeline([("encoder", encoder), ("scale", StandardScaler())])
         features = FeatureUnion([("input", StandardScaler()), ("encoded", scaled)])

@@ -14,8 +14,8 @@ from .encoding import TargetEncoder
 class _TargetPredictor(TargetEncoder):
     """Average encoded columns selected once from the training set."""
 
-    def __init__(self, alpha=10, max_bins=30, used_features=10, binning="uniform"):
-        super().__init__(alpha, max_bins, binning=binning)
+    def __init__(self, alpha=10, max_bins=30, used_features=10, binning="uniform", *, n_jobs=None):
+        super().__init__(alpha, max_bins, binning=binning, n_jobs=n_jobs)
         self.used_features = used_features
 
     def fit(self, dataset, target_array):
@@ -72,6 +72,7 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         interactions=None,
         max_interactions=1,
         interaction_alpha=None,
+        n_jobs=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -83,6 +84,7 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         self.interactions = interactions
         self.max_interactions = max_interactions
         self.interaction_alpha = interaction_alpha
+        self.n_jobs = n_jobs
 
     def _learn(self, cols, names, start, objective, values, *, probability_mean=False):
         steps = train(
@@ -102,7 +104,7 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
 
     def _raw(self, X):
         cols, _ = table(X, self)
-        return infer(cols, self.intercept_, self.steps_)
+        return infer(cols, self.intercept_, self.steps_, getattr(self, "n_jobs", None))
 
 
 class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
@@ -119,6 +121,9 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
     smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
     and alpha otherwise. interactions_ stores resolved indices and
     interaction_scores_ contains estimated gains for automatic pairs.
+
+    n_jobs limits worker threads. None follows the joblib context (one
+    by default), -1 allows all available CPUs. Small tasks run serially.
     """
 
     def __init__(
@@ -134,6 +139,7 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
         interactions=None,
         max_interactions=1,
         interaction_alpha=None,
+        n_jobs=None,
     ):
         super().__init__(
             alpha,
@@ -146,6 +152,7 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
             interactions=interactions,
             max_interactions=max_interactions,
             interaction_alpha=interaction_alpha,
+            n_jobs=n_jobs,
         )
 
     def fit(self, X, y):
@@ -177,6 +184,9 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
     smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
     and alpha otherwise. interactions_ stores resolved indices and
     interaction_scores_ contains estimated gains for automatic pairs.
+
+    n_jobs limits worker threads. None follows the joblib context (one
+    by default), -1 allows all available CPUs. Small tasks run serially.
     """
 
     def __init__(
@@ -192,6 +202,7 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
         interactions=None,
         max_interactions=1,
         interaction_alpha=None,
+        n_jobs=None,
     ):
         super().__init__(
             alpha,
@@ -204,6 +215,7 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
             interactions=interactions,
             max_interactions=max_interactions,
             interaction_alpha=interaction_alpha,
+            n_jobs=n_jobs,
         )
 
     def fit(self, X, y):

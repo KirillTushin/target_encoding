@@ -11,7 +11,7 @@ requires-python = ">=3.9"
 authors = [{ name = "Tushin Kirill" }]
 license = "MIT"
 license-files = ["LICENSE.md"]
-dependencies = ["numpy>=1.20", "scikit-learn>=1.0"]
+dependencies = ["numpy>=1.20", "scikit-learn>=1.0", "joblib>=1.0"]
 classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Intended Audience :: Science/Research",

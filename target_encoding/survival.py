@@ -95,7 +95,7 @@ def _risk_aggregation(model):
         return None
     rng = np.random.default_rng(None if model.random_state is None else int(model.random_state))
 
-    def aggregate(candidates):
+    def aggregate(candidates, workers):
         # Each step uses the same rows for all columns. Never sample at prediction time.
         n = len(candidates[0][-1])
         samples: list = [slice(None)]
@@ -103,13 +103,17 @@ def _risk_aggregation(model):
             samples = [rng.choice(n, max(1, n // 2), replace=False) for _ in range(3)]
         # Work in blocks to avoid materializing a dense n_rows x n_features table.
         width = max(1, (8 * 1024**2) // (n * 8))
-        spread = np.empty(len(candidates))
-        for start in range(0, len(candidates), width):
+
+        def measure(start):
             block = candidates[start : start + width]
             values = np.column_stack([v[ids, 0] for _, _, v, ids in block])
-            spread[start : start + width] = np.minimum.reduce(
-                [values[rows].std(axis=0) for rows in samples]
-            )
+            return np.minimum.reduce([values[rows].std(axis=0) for rows in samples])
+
+        starts = range(0, len(candidates), width)
+        if len(starts) == 1:
+            spread = measure(0)
+        else:
+            spread = np.concatenate(workers.map(measure, starts, work=n * len(candidates)))
         order = np.argsort(-spread, kind="stable")[: model.used_features]
         weights = spread[order] + 1e-12 if model.weighting == "spread" else None
         keep = tuple(candidates[k][:3] for k in order)
@@ -144,6 +148,9 @@ class SurvivalRanker(TableTags, BaseEstimator):
     smoothing of joint tables. It defaults to max(alpha, 20) in auto mode
     and alpha otherwise. interactions_ stores resolved indices and
     interaction_scores_ contains estimated gains for automatic pairs.
+
+    n_jobs limits worker threads. None follows the joblib context (one
+    by default), -1 allows all available CPUs. Small tasks run serially.
     """
 
     def __init__(
@@ -164,6 +171,7 @@ class SurvivalRanker(TableTags, BaseEstimator):
         interactions=None,
         max_interactions=1,
         interaction_alpha=None,
+        n_jobs=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -180,6 +188,7 @@ class SurvivalRanker(TableTags, BaseEstimator):
         self.interactions = interactions
         self.max_interactions = max_interactions
         self.interaction_alpha = interaction_alpha
+        self.n_jobs = n_jobs
 
     def fit(self, X, y):
         """Compute expected events with Breslow handling of tied times."""
@@ -233,7 +242,7 @@ class SurvivalRanker(TableTags, BaseEstimator):
     def predict(self, X):
         """Return relative risk in input row order."""
         cols, _ = table(X, self)
-        return infer(cols, [0.0], self.steps_)[:, 0]
+        return infer(cols, [0.0], self.steps_, getattr(self, "n_jobs", None))[:, 0]
 
     def score(self, X, y):
         """Evaluate Harrell's concordance index."""

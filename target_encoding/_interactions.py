@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from itertools import combinations
 from numbers import Integral
+from threading import Lock
 from typing import Optional, Union
 
 import numpy as np
@@ -95,11 +96,13 @@ class Partitions:
         self.cache: dict = {}
         self.reuse = reuse
         self.budget = 128 * 1024**2
+        self.lock = Lock()
 
     def get(self, index, bins):
         key = (index, bins)
-        if key in self.cache:
-            return self.cache[key]
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
         if index < len(self.cols):
             group = partition(self.cols[index], bins, self.binning)
         else:
@@ -116,7 +119,10 @@ class Partitions:
             size = ids.nbytes + counts.nbytes
             if spec.keys is not None:
                 size += spec.keys.nbytes
-            if size <= self.budget and (self.groups or spec.mapping is None):
-                self.cache[key] = group
-                self.budget -= size
+            if self.groups or spec.mapping is None:
+                # A pair and a parent can request the same column concurrently.
+                with self.lock:
+                    if size <= self.budget and key not in self.cache:
+                        self.cache[key] = group
+                        self.budget -= size
         return group

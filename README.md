@@ -1,6 +1,6 @@
 # Target encoding
 
-Turn tabular columns into smoothed target means for another model, or train an additive predictor directly from those means. The core package depends on NumPy and scikit-learn.
+Turn tabular columns into smoothed target means for another model, or train an additive predictor directly from those means. The core package depends on NumPy, joblib and scikit-learn.
 
 **2.0.0 release candidate in this checkout.** [Migration from 1.2.0](docs/migration.md) · [Worked example](#how-the-numbers-are-calculated) · [Algorithms](docs/algorithms.md) · [Independent evaluation](experiments/v2/README.md)
 
@@ -40,6 +40,16 @@ print(roc_auc_score(y_test, model.predict_proba(X_test)[:, 1]))
 ## What changed in 2.0
 
 Across ten selected AMLB tasks per group, the binary classifier improved median ROC AUC by 0.0171 over 1.2.0 and the regressor reduced median relative RMSE by 20.8%. Multiclass log loss fell by a median 29.5% compared with a one-step model. These comparisons use separate references. Tree ensembles usually performed better in the same experiment. See [fold results, settings and limitations](experiments/v2/README.md).
+
+## Choose the number of threads
+
+All four estimators accept `n_jobs`. Use `n_jobs=4` to allow up to four threads or `-1` to use the available CPU count as the limit.
+
+```python
+model = TargetEncodingClassifier(n_jobs=4).fit(X_train, y_train)
+```
+
+The default (`None`) uses one thread unless a joblib context specifies a different count. Small inputs run sequentially when scheduling would cost more than the calculation. When parallelizing a grid search or outer folds, set the inner estimator to `n_jobs=1`. In `make_target_pipeline`, an explicit `n_jobs` applies only to the cloned encoder. See [parallel execution](docs/algorithms.md#parallel-execution) for details.
 
 ## Combine features
 

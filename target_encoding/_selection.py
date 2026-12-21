@@ -53,8 +53,9 @@ def _gain(codes, levels, target, alpha):
     return np.add.reduceat(gain, offsets) / n
 
 
-def select(cols, values, bins, binning, alpha, smoothing, limit):
+def select(parts, values, bins, alpha, smoothing, limit, workers):
     """Keep only combinations beating both parents and the global prior."""
+    cols = parts.cols
     n = len(values)
     empty = (), np.empty(0)
     if n < 3 or len(cols) < 2:
@@ -69,20 +70,35 @@ def select(cols, values, bins, binning, alpha, smoothing, limit):
     energy = np.sum(target**2) / len(target)
     if energy == 0:
         return empty
-    # Bound temporary memory even when the input has thousands of columns.
-    leaders: list = []
-    for start in range(0, len(cols), 64):
+    # Reuse full-sample partitions in the fit only when screening did not sample rows.
+    resolution = min(8, bins)
+    if n <= _MAX_ROWS:
+        parts.reuse = True
+
+    def screen(start):
         block = []
         for j in range(start, min(start + 64, len(cols))):
-            _, ids, counts = partition(cols[j][rows], min(8, bins), binning)
+            if n <= _MAX_ROWS:
+                _, ids, counts = parts.get(j, resolution)
+            else:
+                _, ids, counts = partition(cols[j][rows], resolution, parts.binning)
             if 2 <= np.count_nonzero(counts) <= _MAX_LEVELS:
                 block.append((j, ids, len(counts)))
         if not block:
-            continue
+            return []
         scores = _gain(
             np.stack([v[1] for v in block]), np.array([v[2] for v in block]), target, alpha
         )
-        leaders.extend((score, *item) for score, item in zip(scores, block))
+        return [(score, *item) for score, item in zip(scores, block)]
+
+    # Merge in input order and bound temporary memory even for very wide inputs.
+    leaders: list = []
+    width = 64 * min(workers.limit, 8) if n >= 8192 else 64
+    for start in range(0, len(cols), width):
+        starts = range(start, min(start + width, len(cols)), 64)
+        blocks = workers.map(screen, starts, work=len(starts) * 64 * len(target))
+        for block in blocks:
+            leaders.extend(block)
         leaders.sort(key=lambda t: -t[0])
         del leaders[_MAX_COLUMNS:]
     if len(leaders) < 2:
@@ -93,13 +109,18 @@ def select(cols, values, bins, binning, alpha, smoothing, limit):
     codes = np.stack(columns)
     levels = np.asarray(sizes)
     pairs = np.asarray(list(combinations(range(len(leaders)), 2)))
-    gains = []
-    for start in range(0, len(pairs), 32):
+
+    def gain(start):
         a, b = pairs[start : start + 32].T
         joint = codes[a] * levels[b, None] + codes[b]
         merit = _gain(joint, levels[a] * levels[b], target, smoothing)
-        gains.extend(merit - np.maximum(0, np.maximum(parent[a], parent[b])))
-    scores = np.asarray(gains)
+        return merit - np.maximum(0, np.maximum(parent[a], parent[b]))
+
+    scores = np.concatenate(
+        workers.map(
+            gain, range(0, len(pairs), 32), work=len(pairs) * len(target) if n >= 8192 else 0
+        )
+    )
     best = np.argsort(-scores, kind="stable")[:limit]
     best = best[scores[best] > 1e-12 * energy]
     return tuple((names[a], names[b]) for a, b in pairs[best]), scores[best]

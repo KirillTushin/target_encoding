@@ -9,6 +9,7 @@ from sklearn.utils.validation import check_is_fitted
 
 from ._columns import BaseTargetEncoder
 from ._interactions import Partitions, column, resolve
+from ._parallel import Workers
 from ._selection import select, settings
 from ._splits import cv_splitter
 from ._table import TableTags, continuous, remember, table, target, validate_bins
@@ -40,6 +41,9 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     interaction_scores_ contains estimated gains for automatic pairs.
     In auto mode fit_transform selects independently within each fold.
     Output slots are ordered by gain. Unused slots contain the fold prior.
+
+    n_jobs limits worker threads. None follows the joblib context (one
+    by default), -1 allows all available CPUs. Small tasks run serially.
     """
 
     classes_: np.ndarray
@@ -55,6 +59,7 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         interactions=None,
         max_interactions=1,
         interaction_alpha=None,
+        n_jobs=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -64,6 +69,7 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         self.interactions = interactions
         self.max_interactions = max_interactions
         self.interaction_alpha = interaction_alpha
+        self.n_jobs = n_jobs
 
     def _outputs(self, y):
         kind = self.target_type
@@ -84,6 +90,10 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         return np.eye(len(classes))[labels.ravel()], classes
 
     def _fit(self, X, y, training):
+        with Workers(self.n_jobs) as workers:
+            return self._learn(X, y, training, workers)
+
+    def _learn(self, X, y, training, workers):
         cols, names = table(X)
         raw = target(y, len(cols[0]))
         values, classes = self._outputs(raw)
@@ -106,19 +116,23 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         slots = min(self.max_interactions, len(cols) * (len(cols) - 1) // 2) if auto else len(fixed)
         size = len(cols) + slots
 
-        def learn(inputs, v):
+        def learn(inputs, v, jobs):
+            parts = Partitions(inputs, fixed, binning)
             if auto:
-                groups, gains = select(inputs, v, bins, binning, alpha, smoothing, slots)
+                groups, gains = select(parts, v, bins, alpha, smoothing, slots, jobs)
+                parts.groups = groups
             else:
                 groups, gains = fixed, np.empty(0)
-            parts = Partitions(inputs, groups, binning)
-            encoders = []
-            for i in range(len(inputs) + len(groups)):
+
+            def encode(i):
                 strength = alpha if i < len(inputs) else smoothing
-                encoders.append(
-                    BaseTargetEncoder(strength, bins, binning)._fit_partition(parts.get(i, bins), v)
+                return BaseTargetEncoder(strength, bins, binning)._fit_partition(
+                    parts.get(i, bins), v
                 )
-            return encoders, groups, gains
+
+            indices = range(len(inputs) + len(groups))
+            work = len(v) * len(indices) if len(v) >= 8192 else 0
+            return jobs.map(encode, indices, work=work), groups, gains
 
         result = None
         if training:
@@ -127,10 +141,21 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
             if not isinstance(split, (tuple, list)):
                 raise ValueError("split must be a fold count, splitter, or tuple.")
             result = np.empty((len(raw), size * width))
-            for train, valid in cv_splitter(np.arange(len(raw)), raw, tuple(split)):
+            folds = cv_splitter(np.arange(len(raw)), raw, tuple(split))
+
+            # For large tables avoid copying several full training folds concurrently.
+            work = sum(len(a) for a, _ in folds) * len(cols) if len(raw) >= 4096 else 0
+            copies = workers.count(len(folds), work)
+            if copies * (sum(x.nbytes for x in cols) + values.nbytes) > 256 * 1024**2:
+                work = 0
+            inner = workers if workers.count(len(folds), work) <= 1 else Workers(1)
+
+            def encode_fold(pair):
+                train, valid = pair
                 inputs = tuple(x[train] for x in cols)
                 test = tuple(x[valid] for x in cols)
-                encoders, _, _ = learn(inputs, values[train])
+                # Folds have disjoint output rows. No nested worker pools.
+                encoders, _, _ = learn(inputs, values[train], inner)
                 if len(encoders) < size:
                     result[valid, len(encoders) * width :] = np.tile(
                         values[train].mean(axis=0), size - len(encoders)
@@ -139,7 +164,9 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
                     result[valid, i * width : (i + 1) * width] = model.transform(
                         column(test, i, model.spec)
                     )
-        self._encodings, self.interactions_, self.interaction_scores_ = learn(cols, values)
+
+            workers.map(encode_fold, folds, work=work)
+        self._encodings, self.interactions_, self.interaction_scores_ = learn(cols, values, workers)
         self._rank_slots = slots if auto else 0
         self._padding = np.tile(values.mean(axis=0), size - len(self._encodings))
         remember(self, cols, names)
@@ -169,7 +196,15 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     def transform(self, X):
         """Apply frozen statistics without reading targets."""
         cols, _ = table(X, self)
-        blocks = [enc.transform(column(cols, i, enc.spec)) for i, enc in enumerate(self._encodings)]
+
+        def apply(i):
+            enc = self._encodings[i]
+            return enc.transform(column(cols, i, enc.spec))
+
+        with Workers(getattr(self, "n_jobs", None)) as workers:
+            n = len(cols[0])
+            indices = range(len(self._encodings))
+            blocks = workers.map(apply, indices, work=n * len(indices) if n >= 8192 else 0)
         if len(getattr(self, "_padding", ())):
             blocks.append(np.broadcast_to(self._padding, (len(cols[0]), len(self._padding))))
         return np.column_stack(blocks)

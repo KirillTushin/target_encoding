@@ -2,6 +2,8 @@
 
 ## 2.0.0
 
+- Added `n_jobs` to the encoder, prediction models and pipeline factory. Small tables share histogram calculations across columns. Large tables can use threads to process folds, columns, feature pairs and prediction batches.
+
 - Added optional training-fold pair selection with `interactions="auto"`, a `max_interactions` limit and separate `interaction_alpha` smoothing.
 - Added optional joint categories and numeric bins through `interactions` on all four estimators. Integer labels in pandas categorical columns now retain their category identity.
 - Added optional subsample-based feature ranking, spread weighting, centering and configurable log-ratio clipping in `SurvivalRanker`.
