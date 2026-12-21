@@ -2,6 +2,7 @@
 
 ## 2.0.0
 
+- Added optional subsample-based feature ranking, spread weighting, centering and configurable log-ratio clipping in `SurvivalRanker`.
 - Added `TargetEncodingClassifier` and `TargetEncodingRegressor` with additive updates, multiple bin resolutions and optional validation-based feature selection.
 - Added multiclass probability encoding, missing-value groups, mixed-table input and a specialized `target_encoding.survival.SurvivalRanker`.
 - Changed encoder defaults independently by target. Binary encoding and the one-step risk rule retain their baseline settings. See [migration instructions](docs/migration.md) and [the benchmark](experiments/v2/README.md).

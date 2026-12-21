@@ -37,6 +37,23 @@ assert risks[0] > risks[1]
 
 At event time t, divide the number of events by the sum of exp(score) among all observations still at risk. This is the Breslow increment. Accumulate increments through each observation time and multiply by the observation's exp(score) to obtain the expected number of events. Scores are clipped to [−20, 20] for exponentiation.
 
-The residual rule fits observed minus expected events. The hazard rule fits the logarithm of the ratio of their smoothed group means, with a floor of 10⁻¹² and a correction limited to [−0.5, 0.5]. The returned score ranks earlier failures higher. It has no time units. The estimator does not estimate a survival curve.
+The residual rule fits observed minus expected events. The hazard rule fits the logarithm of the ratio of their smoothed group means, with a floor of 10⁻¹² and a default correction limit of [−0.5, 0.5]. The returned score ranks earlier failures higher. It has no time units. The estimator does not estimate a survival curve.
 
 Harrell's C counts comparable pairs where the observed earlier event has higher risk. A risk tie contributes half a point. At equal times an observed event precedes censoring and two events are incomparable. The implementation sweeps distinct times in reverse order and uses a tree of risk ranks to count pairs in O(n log n). No comparable pairs raises an error.
+
+### Optional risk aggregation
+
+Use `selection="stable"` when an apparent effect might come from only a few rows. Each step draws three independent half-samples without replacement from the training set. It scores each feature by the smallest standard deviation of its corrections across the three samples. These subsamples change the ranking, while the correction tables use all training observations. Set an integer `random_state` for repeatable draws.
+
+The default `selection="spread"` uses the full training standard deviation. Set `weighting="spread"` to weight the selected features in proportion to their ranking scores plus 10⁻¹². The default gives them equal weight. With `center=True`, every step subtracts its training mean correction, including when predicting future observations. A prediction never depends on other rows in its batch.
+
+For `objective="hazard"`, a positive `max_delta` bounds each log ratio before pooling. The default is 0.5. Set it to `None` to remove that bound. Unbounded updates can amplify noise in small groups. Compare these options on separate validation data before choosing them.
+
+```python
+model = SurvivalRanker(
+    objective="hazard", max_bins=(4, 2, 8), n_iter=6, used_features=3,
+    selection="stable", random_state=17, center=True, max_delta=0.5,
+)
+model.fit(X, y)
+assert np.isfinite(model.predict(X)).all()
+```

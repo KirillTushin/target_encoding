@@ -67,6 +67,7 @@ def train(
     selection="spread",
     selection_target=None,
     probability_mean=False,
+    aggregate=None,
 ):
     """An objective provides working targets and a map from means to updates."""
     schedule = validate(model)
@@ -104,10 +105,16 @@ def train(
             spec, ids, counts = group
             means = statistics(ids, counts, targets, model.alpha)
             values = update(means)
-            weights = counts[:, None] / n
-            variance = (weights * (values - (weights * values).sum(axis=0)) ** 2).sum()
-            scores.append(variance)
             candidates.append((j, spec, values, ids))
+            if aggregate is None:
+                weights = counts[:, None] / n
+                variance = (weights * (values - (weights * values).sum(axis=0)) ** 2).sum()
+                scores.append(variance)
+        if aggregate is not None:
+            step, increment = aggregate(candidates)
+            steps.append(step)
+            raw += increment
+            continue
         order = np.argsort(-np.asarray(scores), kind="stable")[: model.used_features]
         scale = (1.0 if probability_mean else model.learning_rate) / len(order)
         keep = tuple(candidates[k][:3] for k in order)

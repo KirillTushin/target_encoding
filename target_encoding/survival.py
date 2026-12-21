@@ -1,5 +1,8 @@
 """Ranking of right-censored observations with target encoding."""
 
+from numbers import Integral, Real
+from typing import NamedTuple, Optional
+
 import numpy as np
 from sklearn.base import BaseEstimator
 
@@ -60,6 +63,62 @@ def concordance_index(y, risk):
     return float(doubled / (2 * comparable))
 
 
+class _RiskStep(NamedTuple):
+    """Freeze both the aggregation weights and training offset for inference."""
+
+    columns: tuple
+    weights: Optional[np.ndarray]
+    scale: float
+    offset: float
+
+    def apply(self, cols):
+        values = np.stack([v[spec.indices(cols[j]), 0] for j, spec, v in self.columns])
+        score = np.average(values, axis=0, weights=self.weights)
+        return (self.scale * (score - self.offset))[:, None]
+
+
+def _risk_aggregation(model):
+    if model.selection not in ("spread", "stable"):
+        raise ValueError("selection must be spread or stable.")
+    if model.weighting not in ("uniform", "spread"):
+        raise ValueError("weighting must be uniform or spread.")
+    if not isinstance(model.center, (bool, np.bool_)):
+        raise ValueError("center must be a boolean.")
+    if model.random_state is not None and (
+        not isinstance(model.random_state, Integral) or model.random_state < 0
+    ):
+        raise ValueError("random_state must be a nonnegative integer or None.")
+    if model.selection == "spread" and model.weighting == "uniform" and not model.center:
+        return None
+    rng = np.random.default_rng(None if model.random_state is None else int(model.random_state))
+
+    def aggregate(candidates):
+        # Each step uses the same rows for all columns. Never sample at prediction time.
+        n = len(candidates[0][-1])
+        samples: list = [slice(None)]
+        if model.selection == "stable":
+            samples = [rng.choice(n, max(1, n // 2), replace=False) for _ in range(3)]
+        # Work in blocks to avoid materializing a dense n_rows x n_features table.
+        width = max(1, (8 * 1024**2) // (n * 8))
+        spread = np.empty(len(candidates))
+        for start in range(0, len(candidates), width):
+            block = candidates[start : start + width]
+            values = np.column_stack([v[ids, 0] for _, _, v, ids in block])
+            spread[start : start + width] = np.minimum.reduce(
+                [values[rows].std(axis=0) for rows in samples]
+            )
+        order = np.argsort(-spread, kind="stable")[: model.used_features]
+        weights = spread[order] + 1e-12 if model.weighting == "spread" else None
+        keep = tuple(candidates[k][:3] for k in order)
+        selected = np.stack([candidates[k][2][candidates[k][3], 0] for k in order])
+        score = np.average(selected, axis=0, weights=weights)
+        offset = float(score.mean()) if model.center else 0.0
+        step = _RiskStep(keep, weights, model.learning_rate, offset)
+        return step, (step.scale * (score - offset))[:, None]
+
+    return aggregate
+
+
 class SurvivalRanker(TableTags, BaseEstimator):
     """Estimate a relative risk score for right-censored observations.
 
@@ -67,7 +126,13 @@ class SurvivalRanker(TableTags, BaseEstimator):
     order. Event is 1 for an observed failure and 0 for censoring. Higher
     predict values indicate earlier events. No survival times or calibrated
     probabilities are returned. The default fits martingale residuals.
-    Use objective='hazard' for bounded log observed/expected corrections.
+    With objective='hazard', max_delta limits the absolute log ratio of
+    observed to expected events. None disables that limit. The residual
+    objective ignores max_delta. selection='stable' ranks columns by the
+    minimum update standard deviation across three random half-samples
+    per step. Set random_state to an integer for repeatable sampling.
+    weighting='spread' weights selected updates by their ranking scores.
+    center=True subtracts the mean training update at each step.
     """
 
     def __init__(
@@ -80,6 +145,11 @@ class SurvivalRanker(TableTags, BaseEstimator):
         n_iter=1,
         learning_rate=1.0,
         objective="residual",
+        selection="spread",
+        weighting="uniform",
+        max_delta=0.5,
+        center=False,
+        random_state=None,
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -88,6 +158,11 @@ class SurvivalRanker(TableTags, BaseEstimator):
         self.n_iter = n_iter
         self.learning_rate = learning_rate
         self.objective = objective
+        self.selection = selection
+        self.weighting = weighting
+        self.max_delta = max_delta
+        self.center = center
+        self.random_state = random_state
 
     def fit(self, X, y):
         """Compute expected events with Breslow handling of tied times."""
@@ -95,6 +170,12 @@ class SurvivalRanker(TableTags, BaseEstimator):
         events, times = _outcomes(y, len(cols[0]))
         if self.objective not in ("residual", "hazard"):
             raise ValueError("objective must be residual or hazard.")
+        if self.max_delta is not None and (
+            not isinstance(self.max_delta, Real)
+            or not np.isfinite(float(self.max_delta))
+            or self.max_delta <= 0
+        ):
+            raise ValueError("max_delta must be positive and finite or None.")
         if not events.any():
             raise ValueError("Training requires at least one event.")
         day = np.unique(times, return_inverse=True)[1].ravel()
@@ -109,11 +190,14 @@ class SurvivalRanker(TableTags, BaseEstimator):
 
             def correction(means):
                 log = np.log(np.maximum(means, 1e-12))
-                return np.clip(log[:, :1] - log[:, 1:], -0.5, 0.5)
+                delta = log[:, :1] - log[:, 1:]
+                if self.max_delta is None:
+                    return delta
+                return np.clip(delta, -self.max_delta, self.max_delta)
 
             return np.column_stack((events, expected)), correction
 
-        self.steps_ = train(self, cols, [0.0], objective)
+        self.steps_ = train(self, cols, [0.0], objective, aggregate=_risk_aggregation(self))
         remember(self, cols, names)
         return self
 
