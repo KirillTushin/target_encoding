@@ -41,3 +41,19 @@ The runner uses the built-in scikit-learn copy of Wisconsin and downloads the re
 - [Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) uses red wines and defines positive as a score of at least six.
 - [Bank Marketing](https://archive.ics.uci.edu/dataset/222/bank+marketing) uses the small bank.csv sample and the subscription label. Call duration is excluded because it is unavailable before the call ends.
 - [Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) uses the next-month default indicator and excludes the identifier.
+
+## Pipeline experiments in the development branch
+
+We kept the same 50 outer folds and the same feature preparation. The pipeline helper reproduced every original TE + Ridge AUC to within 1e-10. The next comparison tests three ways of retaining signal that a single smoothed mean can lose. We change the downstream model, vary bin resolution, or retain the numeric input alongside its encoded value. A scaled-only control separates the contribution of standardization.
+
+| Dataset | TE + Ridge | Logistic | Three scales | Scaled TE | Scaled TE + input |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wisconsin | 0.99136 | 0.99232 | 0.99246 | 0.99153 | 0.99238 |
+| Spambase | 0.97644 | 0.97994 | 0.97740 | 0.97734 | 0.97878 |
+| Wine, red | 0.81840 | 0.81963 | 0.82177 | 0.81713 | 0.82078 |
+| Bank | 0.71228 | 0.71376 | 0.72797 | 0.73440 | 0.73228 |
+| Credit default | 0.77250 | 0.77163 | 0.77532 | 0.77259 | 0.77610 |
+
+The combined pipeline improved on unscaled TE + Ridge on five datasets and on scaled TE on four. It exceeded Random Forest on Wisconsin, Bank and Credit. The smallest of those margins was only 0.00060 on Bank. CatBoost and LightGBM each remained ahead of this pipeline on all five. On Bank, scaling alone performed better than adding the original input. These comparisons reuse the development folds and are exploratory.
+
+The three-scale variant concatenates separately cross-fitted views with 3, 6 and 15 quantile bins. Ridge uses penalty 10 throughout. Each standardization step learns solely from its outer training partition. Run `python -m experiments.extensions` in the same environment to regenerate [the fold table](extension_scores.csv) under `experiments/runs/`. See [the comparison code](extensions.py).

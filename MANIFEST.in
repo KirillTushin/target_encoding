@@ -1,3 +1,7 @@
 include requirements.txt
 include CHANGELOG.md
 recursive-include tests *.py
+include CONTRIBUTING.md
+recursive-include docs *.md
+include experiments/README.md experiments/benchmark.py experiments/extensions.py
+include experiments/requirements.txt experiments/fold_scores.csv experiments/extension_scores.csv

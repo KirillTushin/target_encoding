@@ -1,0 +1,43 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - python: "3.10"
+            constraints: "numpy==1.22.4 scipy==1.8.1 pandas==1.4.4 scikit-learn==1.0.2"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[test]" ${{ matrix.constraints }}
+      - run: python -m pytest --cov=target_encoding --cov-report=term-missing
+
+  distribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[dev]"
+      - run: ruff check target_encoding tests experiments/*.py
+      - run: ruff format --check target_encoding tests experiments/*.py
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - name: Test the wheel outside the checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/installed"
+          source "$RUNNER_TEMP/installed/bin/activate"
+          wheel=$(realpath dist/*.whl)
+          python -m pip install "${wheel}[test]"
+          cd "$RUNNER_TEMP"
+          python -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"

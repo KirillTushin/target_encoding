@@ -1,5 +1,12 @@
 # Release history
 
+## Unreleased
+
+- Added `make_target_pipeline` for Ridge, logistic regression, estimator objects and optional installed plugins. Numeric inputs can travel alongside their cross-fitted encodings.
+- Preserved column names and added checks for reordered DataFrame columns and invalid fold indices.
+- Separated statistics, splitting, encoding and prediction while retaining the historical module paths.
+- Restored the worked example in Markdown and added five-dataset comparisons for the new pipeline options.
+
 ## 1.2.0
 
 - Fixed early termination of training cross-fitting. Two-level splitting now maps inner rows back to their original positions. Invalid splits that omit or repeat held-out rows or overlap training and validation rows raise an error.

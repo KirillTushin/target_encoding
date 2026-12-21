@@ -1,7 +1,16 @@
-"""Init file for target_encoding module"""
+"""Cross-fitted target encoding for tabular data."""
 
-from target_encoding import utils
-from target_encoding.target_encoding import TargetEncoder
-from target_encoding.target_encoding import TargetEncoderClassifier
-from target_encoding.target_encoding import TargetEncoderRegressor
-from target_encoding.target_encoding import __version__
+from . import utils
+from ._version import __version__
+from .encoding import TargetEncoder
+from .estimators import TargetEncoderClassifier, TargetEncoderRegressor
+from .plugins import make_target_pipeline
+
+__all__ = [
+    "TargetEncoder",
+    "TargetEncoderClassifier",
+    "TargetEncoderRegressor",
+    "make_target_pipeline",
+    "utils",
+    "__version__",
+]

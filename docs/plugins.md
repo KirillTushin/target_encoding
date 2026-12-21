@@ -1,0 +1,52 @@
+# Estimator plugins
+
+This API is available in the development checkout. Install with `python -m pip install -e .` from the repository root.
+
+## Use an existing estimator
+
+The simplest extension is an ordinary scikit-learn estimator. The pipeline clones both inputs before fitting. The same constructor works with a compatible third-party model if its package is installed.
+
+```python
+from sklearn.ensemble import RandomForestRegressor
+from target_encoding import TargetEncoder, make_target_pipeline
+
+model = make_target_pipeline(
+    RandomForestRegressor(n_estimators=100, random_state=17),
+    encoder=TargetEncoder(split=(5,), alpha=20),
+)
+model.set_params(encoder__alpha=10, estimator__max_depth=4)
+```
+
+A call to `fit` creates out-of-fold training features. A call to `predict` uses the full training statistics. Pass the pipeline into the outer validation loop. With `include_input=True`, the encoder is nested under `features__encoded__encoder`. The classifier or regressor is always the `estimator` step. A downstream estimator must support numerical targets. The built-in binary examples use 0 and 1.
+
+## Register a reusable name
+
+For an independently distributed extension, expose a zero-argument factory in your package. This example uses a standard extra-trees regressor.
+
+```python
+# my_models.py
+from sklearn.ensemble import ExtraTreesRegressor
+
+
+def extra_trees():
+    return ExtraTreesRegressor(n_estimators=150, random_state=17)
+```
+
+Declare the factory in that package's `pyproject.toml` alongside its own dependencies.
+
+```toml
+[project.entry-points."target_encoding.estimators"]
+extra-trees = "my_models:extra_trees"
+```
+
+Install the package in the same environment. The name becomes available without changes to the encoder.
+
+```python
+from target_encoding import make_target_pipeline
+from target_encoding.plugins import available_estimators
+
+print(available_estimators())
+model = make_target_pipeline("extra-trees")
+```
+
+Discovery reads installed metadata. Selecting an external name imports the corresponding module and executes its factory. Use trusted packages. The built-in names `ridge` and `logistic` are reserved. Duplicate external names raise an error at selection time. Pass an estimator instance to resolve a conflict. The factory must return an unfitted, cloneable predictor with `fit`, `predict` and `get_params`.

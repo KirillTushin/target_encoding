@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Lint Python
+        language: system
+        entry: ruff check
+        types: [python]
+      - id: ruff-format
+        name: Check Python formatting
+        language: system
+        entry: ruff format --check
+        types: [python]

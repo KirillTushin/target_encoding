@@ -7,3 +7,7 @@ build/
 .pytest_cache/
 experiments/data/
 experiments/runs/
+.coverage*
+htmlcov/
+.ruff_cache/
+.mypy_cache/
