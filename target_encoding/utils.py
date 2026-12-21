@@ -1,69 +1,43 @@
-"""Utils for target encoding module"""
+"""Single-column statistics and cross-fitting partitions."""
 
-from collections import defaultdict, Counter
-from dataclasses import dataclass, field
-from typing import Any, Union, Tuple, Dict, List
+from typing import List, Tuple, Union
 
 import numpy as np
-from sklearn.model_selection import check_cv, BaseCrossValidator
+from sklearn.model_selection import BaseCrossValidator, check_cv
 
 
-@dataclass
 class TargetStatistic:
-    """Class for keeping track of an item in inventory."""
-    alpha: float = 0
-    max_bins: int = 30
-    map_cat: Dict[Any, float] = field(
-        default_factory=defaultdict(lambda: 0.5)
-    )
-    global_mean: float = 0.5
-    bins: list = field(default_factory=list())
-    is_fitted: bool = False
+    """Smoothed target means for a single feature."""
 
-    def __init__(self, alpha: float = 0.0, max_bins: int = 30):
-        """
-
-        Args:
-            alpha (float): smoothing parameter for generalization.
-            max_bins (int): maximum number of unique values in a feature.
-        """
+    def __init__(self, alpha=0.0, max_bins=30, binning="uniform"):
         self.alpha = alpha
         self.max_bins = max_bins
+        self.binning = binning
+        self.is_fitted = False
 
-    def fit(
-            self,
-            x_array: np.ndarray,
-            target_array: np.ndarray,
-    ) -> None:
-        """Fit statistics for target encoding.
+    def discretize(self, x_array):
+        if self.binning == "quantile":
+            return np.searchsorted(self.bins, x_array)
+        return np.digitize(x_array, self.bins)
 
-        Args:
-            x_array (np.ndarray): data to transform by target encoding.
-            target_array (np.ndarray): targets for encoding "x_array".
+    def fit(self, x_array, target_array):
+        self.bins = None
+        if x_array.dtype.kind in "iuf":
+            n = len(np.unique(x_array))
+            if self.binning == "quantile" and n > self.max_bins:
+                levels = np.arange(1, self.max_bins) / self.max_bins
+                self.bins = np.unique(np.quantile(x_array, levels))
+            elif self.binning == "uniform" and n >= self.max_bins:
+                # Preserve the 1.1 edge convention, including the upper endpoint.
+                self.bins = np.histogram_bin_edges(x_array, self.max_bins)
+        if self.bins is not None:
+            x_array = self.discretize(x_array)
 
-        Returns:
-            None
-        """
-        bins = None
-        map_cat = defaultdict(lambda: 0.5)
-        global_mean = np.mean(target_array)
-
-        len_unique = len(np.unique(x_array))
-
-        if len_unique >= self.max_bins:
-            bins = np.histogram_bin_edges(x_array, self.max_bins)
-            x_array = np.digitize(x_array, bins)
-
-        for cat in Counter(x_array):
-            index_for_target = np.where(x_array == cat)[0]
-            nrows = len(index_for_target)
-            mean_cat = np.mean(target_array[index_for_target])
-            map_cat[cat] = (mean_cat * nrows + global_mean * self.alpha) \
-                           / (nrows + self.alpha)
-
-        self.bins = bins
-        self.map_cat = map_cat
-        self.global_mean = global_mean
+        keys, inverse, counts = np.unique(x_array, return_inverse=True, return_counts=True)
+        sums = np.bincount(inverse.ravel(), weights=target_array)
+        self.global_mean = np.mean(target_array)
+        estimates = (sums + self.alpha * self.global_mean) / (counts + self.alpha)
+        self.map_cat = dict(zip(keys, estimates))
         self.is_fitted = True
 
 
@@ -79,8 +53,13 @@ def cv_splitter(
     result = []
     cv = check_cv(split[0])
     for train, valid in cv.split(indexes, target_array):
+        if np.intersect1d(indexes[train], indexes[valid]).size:
+            raise ValueError("Training and validation rows must not overlap.")
         if len(split) == 1:
             result.append((indexes[train], indexes[valid]))
         else:
             result.extend(cv_splitter(indexes[valid], target_array[valid], split[1:]))
+    held_out = np.concatenate([valid for _, valid in result]) if result else np.array([])
+    if not np.array_equal(np.sort(held_out), np.sort(indexes)):
+        raise ValueError("Cross-validation must hold out each row exactly once.")
     return result

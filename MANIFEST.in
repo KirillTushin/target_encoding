@@ -1,1 +1,3 @@
 include requirements.txt
+include CHANGELOG.md
+recursive-include tests *.py

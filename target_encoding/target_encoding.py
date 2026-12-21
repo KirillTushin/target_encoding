@@ -1,286 +1,151 @@
-"""Module for target encoding."""
+"""Smoothed target encoding, binary classification and regression."""
 
-from typing import Union, Tuple, List
+from numbers import Integral, Real
 
 import numpy as np
-from sklearn.base import BaseEstimator
-from sklearn.model_selection import check_cv, BaseCrossValidator
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
+from sklearn.utils.validation import check_X_y, check_array, check_is_fitted
 
 from target_encoding.utils import TargetStatistic, cv_splitter
 
-__version__ = '1.1.0'
+__version__ = "1.2.0"
 
 
 class BaseTargetEncoder:
-    """Class for encoding one data by another data."""
+    """Learn a target mean for each category or numeric interval in one column."""
 
-    def __init__(self, alpha: float = 0.0, max_bins: int = 30):
-        """
+    def __init__(self, alpha=0.0, max_bins=30, binning="uniform"):
+        self.statistic = TargetStatistic(alpha, max_bins, binning)
 
-        Args:
-            alpha (float): smoothing parameter for generalization.
-            max_bins (int): maximum number of unique values in a feature.
-        """
-
-        self.statistic = TargetStatistic(
-            alpha=alpha,
-            max_bins=max_bins,
-        )
-
-    def fit(
-            self,
-            x_array: np.ndarray,
-            target_array: np.ndarray,
-    ) -> None:
-        """Fit statistics for target encoding.
-
-        Args:
-            x_array (np.ndarray): data to transform by target encoding.
-            target_array (np.ndarray): targets for encoding "x_array".
-
-        Returns:
-            None
-        """
+    def fit(self, x_array, target_array):
         self.statistic.fit(x_array, target_array)
+        return self
 
-    def transform(self, x_array: np.ndarray) -> np.ndarray:
-        """Transform data by fitted statistics.
-
-        Args:
-            x_array (np.ndarray): data to transform by target encoding.
-
-        Returns:
-            np.ndarray: Transformed data.
-        """
-
-        if not self.statistic.is_fitted:
-            raise UserWarning("Model must be trained before transform.")
-
-        if self.statistic.bins is not None:
-            x_array = np.digitize(x_array, self.statistic.bins)
-
-        transformed_x_array = []
-        for value in x_array:
-            transformed_x_array.append(
-                self.statistic.map_cat.get(
-                    value,
-                    self.statistic.global_mean,
-                )
-            )
-        return np.array(transformed_x_array, float)
-
-    def __str__(self):
-        return f'{self.__class__.__name__}'
+    def transform(self, x_array):
+        stat = self.statistic
+        if not stat.is_fitted:
+            raise ValueError("Fit the encoder before transforming data.")
+        if stat.bins is not None:
+            x_array = stat.discretize(x_array)
+        return np.fromiter(
+            (stat.map_cat.get(value, stat.global_mean) for value in x_array),
+            dtype=float, count=len(x_array),
+        )
 
 
 class TargetEncoder(BaseEstimator):
-    """Target encoding transformer and base class
-        for Classifications and Regressions problems.
+    """Encode features using category means smoothed toward the overall mean.
+
+    alpha controls the weight of the overall mean. Numeric columns can use
+    uniform or quantile bins. Strings are treated as individual categories.
+    Use split=(5,) for five-fold cross-fitting. The historical default (3, 3)
+    subdivides each outer block into three folds, so the statistics for a row
+    use only the other inner folds of its own block. An empty split disables
+    cross-fitting and permits target leakage on the training data.
     """
 
-    def __init__(
-            self,
-            alpha: float = 10,
-            max_bins: int = 30,
-            split: Tuple[Union[int, BaseCrossValidator]] = (3, 3),
-    ):
-        """
-
-        Args:
-            alpha (float): smoothing parameter for generalization.
-            max_bins (int): maximum number of unique values in a feature.
-            split (tuple[Union[int, BaseCrossValidator]): tuple of int or
-                cross-validator classes.
-
-                If split len is 0, then algorithm
-                will encode features without cross-validation.
-                This situation features will over-fit on target.
-
-                If split len is 1, algorithm will encode features by using
-                cross-validation on folds.
-                In this situation you will not over-fit on tests,
-                but when you will validate, your score may over-fit.
-
-                If split len is 2, algorithm will separate data on first folds,
-                afterwords will encode features by using cross-validation
-                on second folds. This situation is the best way to
-                avoid over-fit, but algorithm will use small data for encode.
-        """
-
+    def __init__(self, alpha=10, max_bins=30, split=(3, 3), binning="uniform"):
         self.alpha = alpha
         self.max_bins = max_bins
-        self.split = tuple(check_cv(x_split) for x_split in split)
-        self._encodings = []  # type: List[BaseTargetEncoder]
+        self.split = split
+        self.binning = binning
 
-    def _encode_one_feature(
-            self,
-            x_array: np.ndarray,
-            target_array: np.ndarray,
-    ) -> BaseTargetEncoder:
-        """Fit statistic for one feature in dataset.
+    def _validate_training(self, dataset, target_array):
+        if not isinstance(self.alpha, Real) or not np.isfinite(self.alpha) or self.alpha < 0:
+            raise ValueError("alpha must be finite and nonnegative.")
+        if not isinstance(self.max_bins, Integral) or self.max_bins < 1:
+            raise ValueError("max_bins must be a positive integer.")
+        if self.binning not in ("uniform", "quantile"):
+            raise ValueError("binning must be 'uniform' or 'quantile'.")
+        return check_X_y(dataset, target_array, dtype=None, y_numeric=True)
 
-        Args:
-            x_array (np.ndarray): data to transform by target encoding.
-            target_array (np.ndarray): targets for encoding "x_array".
+    def _encode_one_feature(self, x_array, target_array):
+        encoder = BaseTargetEncoder(self.alpha, self.max_bins, self.binning)
+        return encoder.fit(x_array, target_array)
 
-        Returns:
-            BaseTargetEncoder: Trained encoder is returned.
-        """
+    def fit(self, dataset, target_array):
+        """Learn full training statistics for inference."""
+        dataset, target_array = self._validate_training(dataset, target_array)
+        self._encodings = [
+            self._encode_one_feature(col, target_array) for col in dataset.T
+        ]
+        self.n_features_in_ = dataset.shape[1]
+        return self
 
-        enc = BaseTargetEncoder(self.alpha, self.max_bins)
-        enc.fit(x_array, target_array)
-        return enc
+    def fit_transform(self, X, y):
+        """Produce training encodings using the configured folds."""
+        return self.transform_train(X, y)
 
-    def fit(
-            self,
-            dataset: np.ndarray,
-            target_array: np.ndarray,
-    ) -> None:
-        """Fit statistics for each feature in dataset.
+    def transform(self, X):
+        """Encode unseen rows with the full training statistics."""
+        return self.transform_test(X)
 
-        Args:
-            dataset (np.ndarray): Dataset for encoding,
-                has to have (n_rows, n_columns) shape.
-            target_array (np.ndarray): targets for encoding "dataset".
-
-        Returns:
-            None
-        """
-
-        self._encodings = []
-        for i in range(dataset.shape[1]):
-            self._encodings.append(
-                self._encode_one_feature(dataset[:, i], target_array)
-            )
-
-    def transform_train(
-            self,
-            dataset: np.ndarray,
-            target_array: np.ndarray,
-    ) -> np.ndarray:
-        """Transform train data with split and fit statistics.
-
-        Args:
-            dataset (np.ndarray): Dataset for encoding,
-                has to have (n_rows, n_columns) shape.
-            target_array (np.ndarray): targets for encoding "dataset".
-
-        Returns:
-            np.ndarray: Transformed train data.
-        """
-
-        new_dataset = np.zeros(dataset.shape)
-        enc = BaseTargetEncoder(self.alpha, self.max_bins)
-
-        indexes = np.array(range(dataset.shape[0]))
-
-        for (tr_index, val_index) in cv_splitter(
-                indexes, target_array, self.split,
-        ):
-            for i in range(dataset.shape[1]):
-                x_column = dataset[:, i]
-
-                enc.fit(x_column[tr_index], target_array[tr_index])
-                new_dataset[val_index, i] = enc.transform(x_column[val_index])
-
+    def transform_train(self, dataset, target_array):
+        """Cross-fit training rows and retain full statistics for future calls."""
+        dataset, target_array = self._validate_training(dataset, target_array)
+        result = np.empty(dataset.shape, dtype=float)
+        indices = np.arange(len(dataset))
+        for train, valid in cv_splitter(indices, target_array, self.split):
+            for i, col in enumerate(dataset.T):
+                enc = self._encode_one_feature(col[train], target_array[train])
+                result[valid, i] = enc.transform(col[valid])
         self.fit(dataset, target_array)
-        return new_dataset
+        return result
 
-    def transform_test(self, dataset: np.ndarray) -> np.ndarray:
-        """Transform test data by fitted statistics.
-
-        Args:
-            dataset (np.ndarray): Dataset for encoding,
-                has to have (n_rows, n_columns) shape.
-
-        Returns:
-            np.ndarray: Transformed test data.
-        """
-
-        if dataset.shape[1] != len(self._encodings):
-            raise ValueError(
-                f'Number of columns in train was {len(self._encodings)} \
-                and Number of columns in tests {dataset.shape[1]}')
-
-        new_dataset = np.zeros(dataset.shape)
-        for i in range(dataset.shape[1]):
-            enc = self._encodings[i]
-            new_dataset[:, i] = enc.transform(dataset[:, i])
-        return new_dataset
-
-    def __str__(self):
-        return f'{self.__class__.__name__}'
+    def transform_test(self, dataset):
+        """Encode rows in training column order, falling back to the prior."""
+        check_is_fitted(self, "n_features_in_")
+        dataset = check_array(dataset, dtype=None)
+        if dataset.shape[1] != self.n_features_in_:
+            raise ValueError(f"Expected {self.n_features_in_} features, got {dataset.shape[1]}.")
+        result = np.empty(dataset.shape, dtype=float)
+        for i, enc in enumerate(self._encodings):
+            result[:, i] = enc.transform(dataset[:, i])
+        return result
 
 
-class TargetEncoderRegressor(TargetEncoder):
-    """Class based on TargetEncoder for Regression problems."""
+class _TargetPredictor(TargetEncoder):
+    """Average encoded columns selected once from the training set."""
 
-    def __init__(
-            self,
-            alpha: float = 10,
-            max_bins: int = 30,
-            used_features: int = 10,
-    ):
-        """
-
-        Args:
-            alpha (float): smoothing parameter for generalization.
-            max_bins (int): maximum number of unique values in a feature.
-            used_features (int): Number of used features for prediction.
-                Value has to be between 1 and number of features.
-        """
-
-        super().__init__(alpha, max_bins)
+    def __init__(self, alpha=10, max_bins=30, used_features=10, binning="uniform"):
+        super().__init__(alpha, max_bins, binning=binning)
         self.used_features = used_features
 
     def fit(self, dataset, target_array):
-        """Learn the column ranking once, using training rows only."""
+        """Keep up to used_features columns with the largest training spread."""
+        if not isinstance(self.used_features, Integral) or self.used_features < 1:
+            raise ValueError("used_features must be a positive integer.")
         super().fit(dataset, target_array)
         spread = self.transform_test(dataset).std(axis=0)
         self.selected_features_ = np.argsort(-spread, kind="stable")[:self.used_features]
         return self
 
-    def predict(self, dataset: np.ndarray) -> np.ndarray:
-        """Prediction for each object by using target encoding.
-
-        Args:
-            dataset (np.ndarray): Dataset for encoding,
-                has to have (n_rows, n_columns) shape.
-
-        Returns:
-            np.ndarray: Target encoded objects.
-        """
-
-        new_x = self.transform_test(dataset)
-        return np.mean(new_x[:, self.selected_features_], axis=1)
+    def predict(self, dataset):
+        """Average the fitted column estimates for each row."""
+        encoded = self.transform_test(dataset)
+        return np.mean(encoded[:, self.selected_features_], axis=1)
 
 
-class TargetEncoderClassifier(TargetEncoderRegressor):
-    """Class based on TargetEncoder for Classification problems."""
+class TargetEncoderRegressor(RegressorMixin, _TargetPredictor):
+    """Predict numerical targets using a fixed set of encoded columns."""
 
-    def predict_proba(self, dataset: np.ndarray) -> np.ndarray:
-        """Prediction for each object by using target encoding.
 
-        Args:
-            dataset (np.ndarray): Dataset for encoding,
-                has to have (n_rows, n_columns) shape.
+class TargetEncoderClassifier(ClassifierMixin, _TargetPredictor):
+    """Estimate probabilities for binary labels coded as zero and one."""
 
-        Returns:
-            np.ndarray: Target encoded objects.
-        """
+    def fit(self, dataset, target_array):
+        """Learn the smoothed event rates and feature ranking."""
+        if not np.isin(target_array, [0, 1]).all():
+            raise ValueError("Binary targets must be encoded as 0 and 1.")
+        super().fit(dataset, target_array)
+        self.classes_ = np.array([0, 1])
+        return self
+
+    def predict_proba(self, dataset):
+        """Return probabilities in class order [0, 1]."""
         pred = super().predict(dataset)
+        return np.column_stack((1 - pred, pred))
 
-        return np.array([1 - pred, pred]).T
-
-    def predict(self, dataset: np.ndarray) -> np.ndarray:
-        """Class prediction for each object by using target encoding.
-
-        Args:
-            dataset (np.ndarray): Dataset for encoding,
-                has to have (n_rows, n_columns) shape.
-
-        Returns:
-            np.ndarray: Classes by using argmax from predict_proba method.
-        """
-
+    def predict(self, dataset):
+        """Predict the more probable class, resolving ties as class zero."""
         return np.argmax(self.predict_proba(dataset), axis=1)

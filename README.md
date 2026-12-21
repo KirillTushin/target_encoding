@@ -1,181 +1,81 @@
-This package gives the opportunity to use a Target mean Encoding.
+# Target encoding
 
-TargetEncoder - The algorithm encodes all features that are submitted to the
-input based on the target.
+Turn each column of a table into a smoothed estimate of the target. Use these estimates as features for another model, or average selected columns with the standalone binary classifier and regressor.
 
-Parameters:
+**Version 1.2.0** fixes incomplete cross-fitting and predictions that depended on other rows in the batch. Refit models trained with earlier versions. See the [release notes](https://github.com/KirillTushin/target_encoding/releases/tag/1.2.0).
 
-    alpha (float): smoothing parameter for generalization.
+## Install
 
-![fifth](img/5.png)
+Install the wheel from the GitHub release with Python 3.9 or newer.
 
-    max_bins (int): maximum number of unique values in a feature.
-    split (tuple[Union[int, BaseCrossValidator]): tuple of int or
-        cross-validator classes.
+```sh
+python -m pip install https://github.com/KirillTushin/target_encoding/releases/download/1.2.0/target_encoding-1.2.0-py3-none-any.whl
+```
 
-        If split len is 0, then algorithm
-        will encode features without cross-validation.
-        This situation features will over-fit on target.
-
-        If split len is 1, algorithm will encode features by using
-        cross-validation on folds.
-        In this situation you will not over-fit on tests,
-        but when you will validate, your score may over-fit.
-
-        If split len is 2, algorithm will separate data on first folds,
-        afterwords will encode features by using cross-validation
-        on second folds. This situation is the best way to
-        avoid over-fit, but algorithm will use small data for encode.
-
----
-
-TargetEncoderRegressor - The algorithm encodes all feature and then takes the
-average of encoded features as prediction.
-
-    alpha (float): smoothing parameter for generalization.
-    max_bins (int): maximum number of unique values in a feature.
-    used_features (int): Number of used features for prediction.
-        Value has to be between 1 and number of features.
-
----
-
-TargetEncoderClassifier - The algorithm encodes all feature and then takes the
-average of encoded features as probability.
-
-    alpha (float): smoothing parameter for generalization.
-    max_bins (int): maximum number of unique values in a feature.
-    used_features (int): Number of used features for prediction.
-        Value has to be between 1 and number of features.
-
----
-Categorical features can be encoded in several ways. The first method is to
-encode just numbers from 0 to n-1, where n is the number of unique values. Such
-an encoding is called LabelEncoding.
-
-![first](img/1.png)
-
-Here we coded
-"Moscow": 0,
-"New York": 1,
-"Rome": 2
-
-Another encoding method is called OneHotEncoding. Here we create instead of a
-single feature n features, where n is the number of unique values. Where for
-each object we put 0 everywhere except for the k-th element, where there is 1.
-
-![second](img/2.png)
-
-Another method of encoding categorical features is used here - encoding by the
-average value of the target.
-
-![third](img/3.png)
-
-Average encoding is better than LabelEncoding, because a histogram of
-predictions using label & mean encoding show that mean encoding tend to group
-the classes together whereas the grouping is random in case of LabelEncoding.
-
-![fourth](img/4.png)
-
-___
-
-Consider next example, here is a table with information about the categories in
-the data. It can be seen that there are several categories, the number of which
-is very small, or did not occur in the dataset. Such data can interfere with the
-model, and this data can be retrained. As you can see Rome was presented only
-once and its target was 0, then whenever we encode Rome we will replace it with
-0. That's the problem, our algorithm will be retrained. To avoid this, we will
-use smoothing.
-
-![fifth](img/5.png)
-
-![sixth](img/6.png)
-
-As you can see, we were able to solve the problem with small classes, their
-encodings have become more smoothed and shifted to the mean values.
-
-___
-
-Next we will be able to encode Train dataset and Test dataset.
-
-In order to avoid over-fitting, we have to use the Folds split when encoding on
-the Train, and if we use validation that would on validation also not to retrain
-we inside each Fold have to do another split on the Folds.
-
-For Test dataset, we use all the data from Train dataset for encoding.
-
-![seventh](img/7.png)
-
-___
-
-Once we have coded average, there are 3 uses for these features.
-
-1. Train the model on our new data.
-2. Train the model on our new and old data.
-3. Take the average of the new data and use it as a prediction.
-
-The "experiments" folder contains the results of comparing these methods.
-___
-
-Example of usage
+## Try the classifier
 
 ```python
-"""Example of usage"""
-
 from sklearn.datasets import load_breast_cancer
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import roc_auc_score
-
+from sklearn.model_selection import train_test_split
 from target_encoding import TargetEncoderClassifier
-from target_encoding import TargetEncoder
 
 X, y = load_breast_cancer(return_X_y=True)
 X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
+    X, y, test_size=0.2, random_state=42, stratify=y
 )
-
-enc = TargetEncoder()
-new_X_train = enc.transform_train(X_train, y_train)
-new_X_test = enc.transform_test(X_test)
-
-rf = RandomForestClassifier(n_estimators=100, random_state=42)
-rf.fit(X_train, y_train)
-pred = rf.predict_proba(X_test)[:, 1]
-print(f'without target encoding {roc_auc_score(y_test, pred):.4f}')
-
-rf.fit(new_X_train, y_train)
-pred = rf.predict_proba(new_X_test)[:, 1]
-print(f'with target encoding {roc_auc_score(y_test, pred):.4f}')
-
-enc = TargetEncoderClassifier()
-enc.fit(X_train, y_train)
-pred = enc.predict_proba(X_test)[:, 1]
-print(f'target encoding classifier {roc_auc_score(y_test, pred):.4f}')
-
+model = TargetEncoderClassifier(alpha=10, used_features=10)
+model.fit(X_train, y_train)
+print(roc_auc_score(y_test, model.predict_proba(X_test)[:, 1]))
 ```
 
-```
-without target encoding 0.9953
-with target encoding 0.9993
-target encoding classifier 0.9974
+For a numeric target, use `TargetEncoderRegressor` and call `predict`. Both predictors choose up to `used_features` columns by the standard deviation of their encoded **training** values. That ranking stays fixed at prediction time. The binary classifier accepts labels 0 and 1. Its scores may require separate calibration.
 
+## Learn feature weights with Ridge
+
+A linear model can learn how much to trust each column. The pipeline below creates out-of-fold features inside each training set, then encodes new rows with statistics learned on that entire training set.
+
+```python
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import KFold
+from sklearn.pipeline import make_pipeline
+from target_encoding import TargetEncoder
+
+encoder = TargetEncoder(
+    alpha=30, max_bins=6, binning="quantile",
+    split=(KFold(5, shuffle=True, random_state=17),),
+)
+model = make_pipeline(encoder, Ridge(alpha=10))
+model.fit(X_train, y_train)
+print(roc_auc_score(y_test, model.predict(X_test)))
 ```
 
-___
-You can install it by using pip
+Ridge produces ranking scores that can fall outside the probability range. Fit the entire pipeline inside each outer validation fold. Precomputing target statistics once before cross-validation can leak information.
 
-```
-pip install target_encoding
+## How it works
+
+The encoder adds `alpha` observations at the training mean to each group. With a global event rate of 10%, one event in a group of one and `alpha=10`, the estimate is (1 + 10 × 0.1) / (1 + 10) = 18.18%. Unseen groups receive the training mean.
+
+| Setting | Behavior |
+| --- | --- |
+| `alpha=10` | Weight of the global mean. Zero uses the raw group mean. |
+| `max_bins=30`, `binning="uniform"` | Numeric columns with at least this many unique values use histogram edges and NumPy digitization, preserving the legacy upper endpoint convention. |
+| `binning="quantile"` | Numeric columns with more than `max_bins` values use quantile boundaries learned from training rows. Duplicate boundaries are merged. |
+| `split=(5,)` | Each row is encoded using the other four folds. A scikit-learn splitter can replace the integer. |
+| `split=(3, 3)` | Historical default. Each of three outer blocks is encoded independently using three inner folds within that block. Each row uses about 2/9 of the data. |
+| `split=()` | Encode the same rows used to compute the means. This can leak labels during training. |
+
+Use a two-dimensional array in the same column order at fit and prediction time. Impute missing values first. String and object arrays use exact category matches. Keep continuous columns numeric and process mixed types separately when needed. Each validation row must occur exactly once. Splitters such as `TimeSeriesSplit` leave some rows uncovered and require a separate time-aware workflow.
+
+`transform_train(X, y)` and `fit_transform(X, y)` are equivalent. `transform_test(X)` and `transform(X)` both use the full training statistics. Calling `fit(X, y).transform(X)` bypasses cross-fitting.
+
+## Evidence and development
+
+The [five-dataset benchmark](https://github.com/KirillTushin/target_encoding/blob/1.2.0/experiments/README.md) compares the original averaging rule, quantile bins, Ridge, Random Forest, CatBoost and LightGBM on shared folds. The [example notebook](https://github.com/KirillTushin/target_encoding/blob/1.2.0/experiments/Example%20of%20usage.ipynb) shows both workflows.
+
+```sh
+python -m pip install -e ".[test]"
+python -m pytest -q
 ```
 
-___
-
-```
-Requirements:
-    numpy>=1.16.2
-    scikit-learn>=0.20.3
-    pandas>=1.1.0
-```
+MIT license. Created by Kirill Tushin.
