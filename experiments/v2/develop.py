@@ -41,6 +41,27 @@ ENCODERS = {
 }
 
 
+# Keep the tuning grid reproducible after changing shipped defaults.
+for _key, _settings in MODELS.items():
+    MODELS[_key] = {
+        "alpha": 10,
+        "max_bins": 30,
+        "binning": "uniform",
+        "used_features": 10,
+        "n_iter": 1,
+        "learning_rate": 1.0,
+        **_settings,
+    }
+for _key, _settings in ENCODERS.items():
+    ENCODERS[_key] = {
+        "alpha": 10,
+        "max_bins": 30,
+        "binning": "uniform",
+        "split": (3, 3),
+        **_settings,
+    }
+
+
 def learner(k):
     return LogisticRegression(max_iter=500) if k else Ridge(alpha=10)
 

@@ -16,7 +16,7 @@ def read_task(row):
     target = next(
         t["data_set"]["target_feature"] for t in meta["input"] if t["name"] == "source_data"
     )
-    frame = pd.read_parquet(CACHE / f"{data}.pq")
+    frame = pd.read_parquet(CACHE / f"{data}.pq", engine="fastparquet")
     y = frame.pop(target)
     if len(frame) != n or y.isna().any() or (k and y.nunique() != k):
         raise ValueError(f"Bad metadata for {name}")

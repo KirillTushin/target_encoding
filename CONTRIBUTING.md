@@ -5,14 +5,18 @@ Create a virtual environment and install the development and test extras from th
 ```sh
 python -m pip install -e ".[test,dev]"
 python -m pytest --cov=target_encoding
+mypy --ignore-missing-imports --check-untyped-defs target_encoding
 pre-commit run --all-files
 ```
 
-The optional hooks use the active environment's Ruff. Run `pre-commit install` if you want these checks on local commits. The numerical benchmark uses its own pinned [environment and protocol](experiments/README.md).
+The optional hooks use the active environment's Ruff. Run `pre-commit install` if you want these checks on local commits. The [2.0 benchmark](experiments/v2/README.md) includes a pinned environment, a fixed protocol and an offline check of the results. The [original five-dataset benchmark](experiments/README.md) is archived separately.
 
 ## Code map
 
-- `_statistics.py` owns interval boundaries, smoothed means and prior values for a single column.
+- `_table.py` validates dense inputs and preserves the feature schema.
+- `_columns.py` learns interval boundaries, category codes and smoothed means. The 1.x statistic remains in `_statistics.py`.
+- `_boost.py` selects features and fits additive steps for all three prediction tasks.
+- `survival.py` computes risk updates and concordance.
 - `_splits.py` maps each nested block back to original row indices and checks coverage and separation.
 - `encoding.py` owns the training and inference paths, input checks and column order.
 - `estimators.py` owns feature selection and the standalone prediction rules.

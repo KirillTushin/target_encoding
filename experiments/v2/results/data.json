@@ -1,0 +1,854 @@
+[
+  {
+    "name": "MIC",
+    "id": 46980,
+    "task": 363711,
+    "version": "3",
+    "source": "https://doi.org/10.24432/C53P5M",
+    "license": "CC BY 4.0",
+    "target": "LET_IS",
+    "rows": 1699,
+    "features": 111,
+    "repeated": 0,
+    "files": {
+      "46980.json": "b553401ce4d80738fc27acfcbe47a31078e9cfb9aadff844e3fe1ff15342fd82",
+      "46980.pq": "c11fbe1287697050d5bfb4b99bec749cb6ec59518feb86af573dedd55515cb30",
+      "t363711.json": "9db5a676189a6587822310bd0b7fd721e581a92710533d1a9a7ad6397a2d3554",
+      "363711.arff": "534c74f4da6e639f4c623dc9c3c6989279e00bf6b9aa74f0dfb2a18f793f58ce"
+    }
+  },
+  {
+    "name": "superconductivity",
+    "id": 46961,
+    "task": 363705,
+    "version": "8",
+    "source": "https://doi.org/10.24432/C53P47",
+    "license": "CC BY 4.0",
+    "target": "critical_temp",
+    "rows": 21263,
+    "features": 81,
+    "repeated": 6093,
+    "files": {
+      "46961.json": "be6574fc483009d4727e785ce73c89af94863938c51d01c43692f919034ac4e5",
+      "46961.pq": "5dd5598eb8039c9ad2c485202769a7840b7f06babcbfc700aa2e0d4712d12426",
+      "t363705.json": "e17c9ff0097eb40ecf4788c4993da593a5b2738d250560c63f185a631ef94463",
+      "363705.arff": "6999c31011f7044479c4aae7c386f1ea42cd08936a85ca217aaae53a03ab8491"
+    }
+  },
+  {
+    "name": "students_dropout_and_academic_success",
+    "id": 46960,
+    "task": 363704,
+    "version": "1",
+    "source": "https://doi.org/10.24432/C5MC89",
+    "license": "CC BY 4.0",
+    "target": "AcademicOutcome",
+    "rows": 4424,
+    "features": 36,
+    "repeated": 0,
+    "files": {
+      "46960.json": "24e23b35b9e847d34e51c5ce3577d43452769229df838bda28180fdeec2f8b78",
+      "46960.pq": "37fb1767ab33ed77c316eae266e9f868f90d923af0ce68a4137e5e80b71c14ec",
+      "t363704.json": "712af4ba7fbba4060e7a10e39628119076f879ae915cdc344a0c5a95e0151c76",
+      "363704.arff": "a5008b6d840b309c82cb7a8c5f246bd04567afad492f15594868055132dd44fe"
+    }
+  },
+  {
+    "name": "splice",
+    "id": 46958,
+    "task": 363702,
+    "version": "4",
+    "source": "https://doi.org/10.24432/C5M888",
+    "license": "CC BY 4.0",
+    "target": "SiteType",
+    "rows": 3190,
+    "features": 60,
+    "repeated": 185,
+    "files": {
+      "46958.json": "106eeb1ca5a91a3cbe237a89d9da1ad0dfcf71056bf44fc39b71d37657624d27",
+      "46958.pq": "7a6c5fae358d9e0eb0acc1defab3d9eb395e87da294396e40802caf4515c3dd4",
+      "t363702.json": "36fc41e4788edad8b1a00ab21299f4d0fddb1dfa4e44b0108ce5edb1c178c6c0",
+      "363702.arff": "cf23baee5b4ca83b8e56459b4a5547f69ce10645ef65e6b07c53f938ec7a00c0"
+    }
+  },
+  {
+    "name": "seismic-bumps",
+    "id": 46956,
+    "task": 363700,
+    "version": "4",
+    "source": "https://doi.org/10.24432/C5W902",
+    "license": "CC BY 4.0",
+    "target": "HighEnergySeismicBump",
+    "rows": 2584,
+    "features": 15,
+    "repeated": 6,
+    "files": {
+      "46956.json": "2a7845eb3012d65e19edbe4bfec65d6cab1d4cc2d897d8f460d74deb0fb7c1bd",
+      "46956.pq": "907dfa3a1301742a86bd6d3e2901814d8f50489567530ce99429a4002c426a4b",
+      "t363700.json": "c70a8da2a74e01e9d4e1e80f5f923ac792c9e48f0fb521f4fd795c518a09b8f1",
+      "363700.arff": "ad73cb9e0154acd1dec4746e44fc0c1789f50caec50497eeffe664f7d9020f2f"
+    }
+  },
+  {
+    "name": "SDSS17",
+    "id": 46955,
+    "task": 363699,
+    "version": "1",
+    "source": "https://www.kaggle.com/datasets/fedesoriano/stellar-classification-dataset-sdss17",
+    "license": "Public Domain",
+    "target": "ObjectType",
+    "rows": 78053,
+    "features": 11,
+    "repeated": 0,
+    "files": {
+      "46955.json": "13aea2a04da9c9691c2d0ab0d145cb6e555ddc6f97030f053ab35f5af3cd021a",
+      "46955.pq": "668a363a27266198aa6c0da81e338e52aa91d1ca0f06a3bfc487f041f392f042",
+      "t363699.json": "7abe9c89b97446bffd47500ec13f5ef2645999bc10f2ffed677276f3be2e55ef",
+      "363699.arff": "32ebe9de2fa0b2b2a1cc5e506e7ff1197c80fc731584adbd1b9288c56e185de3"
+    }
+  },
+  {
+    "name": "online_shoppers_intention",
+    "id": 46947,
+    "task": 363691,
+    "version": "1",
+    "source": "https://doi.org/10.24432/C5F88Q",
+    "license": "CC BY 4.0",
+    "target": "Revenue",
+    "rows": 12330,
+    "features": 17,
+    "repeated": 125,
+    "files": {
+      "46947.json": "54b4acbe395b85dbaee7db0b3c7be38c3648257c2033fdd380ddd29b3840d9c8",
+      "46947.pq": "0c2e251ee858a9fade1822ba109f9e1ae70fdf0c7ebd76e5ff5d290d0b48e580",
+      "t363691.json": "7381ecb6d055c4923f796fd6ec52eb4f76211149bf763dd782d1844dbac7b8c8",
+      "363691.arff": "cf202c1ffa252c774e9a391b6babded7afd5a7060edb7c2cb090b3f9c021cdef"
+    }
+  },
+  {
+    "name": "miami_housing",
+    "id": 46942,
+    "task": 363686,
+    "version": "3",
+    "source": "https://www.openml.org/search?type=data&id=43093&sort=runs&status=active",
+    "license": "CC BY-NC-SA",
+    "target": "SALE_PRC",
+    "rows": 13776,
+    "features": 15,
+    "repeated": 0,
+    "files": {
+      "46942.json": "5499496bfb1e3633663b244b252a023cb0fe953881a1ef9e186844cd34cd907e",
+      "46942.pq": "eb38dc11f87c375ca4a66222ce03cb7cd1d0e38084d9a91d4635f09900dfb898",
+      "t363686.json": "60c99a15226b80dd5375d642f9afcefc38945b0aa15e95e3a1b335042597aa97",
+      "363686.arff": "ff6cf25f064b9c28fdfca54243668af27463a0f4599bf706312a3c341f7fd7d1"
+    }
+  },
+  {
+    "name": "in_vehicle_coupon_recommendation",
+    "id": 46937,
+    "task": 363681,
+    "version": "1",
+    "source": "https://doi.org/10.24432/C5GS4P",
+    "license": "CC BY 4.0",
+    "target": "AcceptCoupon",
+    "rows": 12684,
+    "features": 24,
+    "repeated": 97,
+    "files": {
+      "46937.json": "d32ccd8234bf688d19cb03499cf8af23138595d8a2429fb161b0b59124bdb6d9",
+      "46937.pq": "283ffe518c4d0f7ff119896002716d64de4962c4346aec752a128bc92d644962",
+      "t363681.json": "84bcd33f27deea9d7a8eb9a3cd6967d876fce243d58be89ce899ba9ea964c245",
+      "363681.arff": "a9c6a3170aaabae73b91ca31f2b38f3dc7ae9da2de9c6e2074c6eee8de2ae19e"
+    }
+  },
+  {
+    "name": "Fitness_Club",
+    "id": 46927,
+    "task": 363671,
+    "version": "1",
+    "source": "https://www.kaggle.com/datasets/ddosad/datacamps-data-science-associate-certification",
+    "license": "Public Domain",
+    "target": "attended",
+    "rows": 1500,
+    "features": 6,
+    "repeated": 1,
+    "files": {
+      "46927.json": "9d1e7c98ee4aa40332be2b5158722cd02f064c6d12363de1e4b49ff9633c5c90",
+      "46927.pq": "24ad1662eeaa9ebf3f269dd86631d2466cc136075a0af6de8b7b18384459e617",
+      "t363671.json": "5e72c59f9941da1f5535f8a18a5b28292ece226e8183e81485fcadccdcb12fc8",
+      "363671.arff": "1cc81a0ec8b78e739cc600e915bb30fd5229779e56789c4e03c0a04e805950e6"
+    }
+  },
+  {
+    "name": "Another-Dataset-on-used-Fiat-500",
+    "id": 46907,
+    "task": 363615,
+    "version": "1",
+    "source": "https://www.kaggle.com/datasets/paolocons/another-fiat-500-dataset-1538-rows",
+    "license": "CC0: Public Domain",
+    "target": "price",
+    "rows": 1538,
+    "features": 7,
+    "repeated": 23,
+    "files": {
+      "46907.json": "79b880e49658adcac52debae13d5214fbeae37de1cab4e6cfe871b11daa9eb9f",
+      "46907.pq": "fdef3ec544a9bf6c4c877afaa182af308a9e48ecbea9b37d22d9dc8fd6c1249e",
+      "t363615.json": "284552dc65f25719eb39b7f9fb66597711751ac40d37acd5477f9ab8b1103a17",
+      "363615.arff": "b32663476ec1c81af3acd74ca0a7da597d660ad28cbabb14a12dbaeeeed86539"
+    }
+  },
+  {
+    "name": "airfoil_self_noise",
+    "id": 46904,
+    "task": 363612,
+    "version": "9",
+    "source": "https://doi.org/10.24432/C5VW2C",
+    "license": "CC BY 4.0",
+    "target": "scaled-sound-pressure",
+    "rows": 1503,
+    "features": 5,
+    "repeated": 0,
+    "files": {
+      "46904.json": "4860ecb2528d55b04c440ac16f3d5f9c5a2b5912f1fd17bd422fbd2dc756f658",
+      "46904.pq": "d98c8cf8b64d81cbd43aabd76222f4b54ae02f4cb2b67d4fb1c4ee9f309509d8",
+      "t363612.json": "c26d8e341657a760652396e218f49231e8dbed3ed04ec245d6fc958350598c9b",
+      "363612.arff": "266eb71df63f999f5eb67967aa347932d51dba412e2a7930f09c1233829a450a"
+    }
+  },
+  {
+    "name": "Click_prediction_small",
+    "id": 42733,
+    "task": 359992,
+    "version": "10",
+    "source": "https://www.openml.org/data/v1/download/184157/Click_prediction_small.arff",
+    "license": "Public",
+    "target": "click",
+    "rows": 39948,
+    "features": 10,
+    "repeated": 3027,
+    "files": {
+      "42733.json": "02895bc3cd3c986d8e269b693a0ca3e04ecebaac5008749f843117cd2fbe87e1",
+      "42733.pq": "8904ac5fda29ed793fb06c83ffb17907c3b331df1444192badbae84d1a683bca",
+      "t359992.json": "e6f9a7f68f5fc4c1952335ea65f30ca1fda1859a158f9e0a1a628b5fe886283b",
+      "359992.arff": "108d95d8d3543f958999a0bce7bb59b43d96123396c58ea8152e14d11178942d"
+    }
+  },
+  {
+    "name": "kick",
+    "id": 41162,
+    "task": 359991,
+    "version": "1",
+    "source": "https://www.kaggle.com/salilchitnis/carvana",
+    "license": "CC0",
+    "target": "IsBadBuy",
+    "rows": 72983,
+    "features": 32,
+    "repeated": 0,
+    "files": {
+      "41162.json": "f1dad9589a14fefb940c28666d74e7d9678ce93dedc6d51124d9bf8c570d91a1",
+      "41162.pq": "0cc49df3b51fbf8ad91f99d554304c3e50b82e03ce2e5d929094894a6fd9e310",
+      "t359991.json": "bb2c1215d82d361829df33cb5d23fe455ad9fe289c38592c6570d89904e47461",
+      "359991.arff": "3dbaab08fa86bae175d9e82ed7a19cd378f4075b78eeb0a223003c06bbefed9a"
+    }
+  },
+  {
+    "name": "adult",
+    "id": 1590,
+    "task": 359983,
+    "version": "2",
+    "source": "https://archive.ics.uci.edu/ml/datasets/adult",
+    "license": "Public",
+    "target": "class",
+    "rows": 48842,
+    "features": 14,
+    "repeated": 57,
+    "files": {
+      "1590.json": "dfe0c360737447755de0badb48e8120b1d418b913ffc57f18b8b266dcfde0840",
+      "1590.pq": "01f7570bc4c800d473e9381615e6a5b0eca53900196bbf9f751439545c909263",
+      "t359983.json": "27ad74542d5509a28775bbd653ad37a5a36a20b0f7270c1b3acaf25df6047fde",
+      "359983.arff": "dac4caf27b44e897f40a4c63c205f4748729db59b6575d4fdfc07d8fa9ebd437"
+    }
+  },
+  {
+    "name": "jungle_chess_2pcs_raw_endgame_complete",
+    "id": 41027,
+    "task": 359981,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "class",
+    "rows": 44819,
+    "features": 6,
+    "repeated": 0,
+    "files": {
+      "41027.json": "35bc15d59d700278eab0e6992a612c82b1f1529f4ad122b2ca1d2098abaad6ed",
+      "41027.pq": "64c739429fea003f8cdf646441bb42a8e881316a5c3aadb01c46ae9954177fc0",
+      "t359981.json": "f0c61a5d4535597dc72c3f3961fd61f1bd02e75024eb1640427f1b44c88e83d7",
+      "359981.arff": "49d28bc1db60eba53a418dc170aad7b5b5c8115d4f85dc361de1769cd284ad87"
+    }
+  },
+  {
+    "name": "Amazon_employee_access",
+    "id": 4135,
+    "task": 359979,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "target",
+    "rows": 32769,
+    "features": 9,
+    "repeated": 0,
+    "files": {
+      "4135.json": "726aeae5f91861c1c30997e05147bd57c633a7aa8239bdb691606bbdda242e77",
+      "4135.pq": "ae08d2d1e14ef63f4d0924f0bdfd0dbaca9594613456969c01b0e66076ae1cd6",
+      "t359979.json": "2fe1c6c013cd038cb1b08636a7360907e519b41daa9ab8fd0a9dde3cd5793987",
+      "359979.arff": "df7b3ffd96753ad0fd524b552505e4017a0266ebaa4be057f2eb71b50906e5ce"
+    }
+  },
+  {
+    "name": "connect-4",
+    "id": 40668,
+    "task": 359977,
+    "version": "2",
+    "source": "https://archive.ics.uci.edu/ml/datasets/Connect-4",
+    "license": "public",
+    "target": "class",
+    "rows": 67557,
+    "features": 42,
+    "repeated": 0,
+    "files": {
+      "40668.json": "c6d7986b19bd6cac44151fa1b72ea8f46931d79654617aec8672c3ee8329792f",
+      "40668.pq": "566b4d9e08b4bb3a3b3f4b6ee11087c77926bfde1b410a2ded28dd4f049973d0",
+      "t359977.json": "9262470a1fc951aaf0f1a826c54163af95417d858e878c77fad0d9bcd2ebb5b8",
+      "359977.arff": "e85ef3853003da77b836a6d683d9df077086209732e024efbd833bc9e4268023"
+    }
+  },
+  {
+    "name": "PhishingWebsites",
+    "id": 4534,
+    "task": 359971,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "Result",
+    "rows": 11055,
+    "features": 30,
+    "repeated": 5270,
+    "files": {
+      "4534.json": "5d02df4b04ca59d442e4f7ed3a923686f106c979074be8962be23b07df98b4a1",
+      "4534.pq": "d5b01bf07cd91017571175d347679d7804a06a7ded6857b7cd38b204f3c9fdbb",
+      "t359971.json": "0856d9dfe1b074584532a7fd7fc5af14a33c6dd42cf6a9980e9c416a1c3b83e4",
+      "359971.arff": "a9deb00f8e7a5e628df2bbb6776511f8594b212d5d261d4aedff03922f2d09c3"
+    }
+  },
+  {
+    "name": "churn",
+    "id": 40701,
+    "task": 359968,
+    "version": "1",
+    "source": "",
+    "license": "public",
+    "target": "class",
+    "rows": 5000,
+    "features": 20,
+    "repeated": 0,
+    "files": {
+      "40701.json": "13da2d12f84c82d7f13ebbacf087b10fa7050637698c7fac34fea41e8236f223",
+      "40701.pq": "88e0922fd98825cd4a1fc7acb8a9a7730d9b30aac7c6c3418f77b3c42cbfd89b",
+      "t359968.json": "40e18b482101ec3b87d732e742977728c0a718a357cc8786129d8a7ebeaa0bbe",
+      "359968.arff": "3e88871a59d3c5e340d53e47399e1eae3a7889da3bc5019857ed69c4362495f0"
+    }
+  },
+  {
+    "name": "segment",
+    "id": 40984,
+    "task": 359963,
+    "version": "3",
+    "source": "http://archive.ics.uci.edu/ml/datasets/image+segmentation",
+    "license": "Public",
+    "target": "class",
+    "rows": 2310,
+    "features": 19,
+    "repeated": 224,
+    "files": {
+      "40984.json": "68d7567df2c80127f5914c02dcf5ffd4839ec2936ed6d06e63099a07c6b9bcbf",
+      "40984.pq": "48c14392b51e6f54fc994c02d636109e95568e2f49aea1e350a084d30758e373",
+      "t359963.json": "4737a641d3032eb68e70791f5d3e202b54c6074295749e3bbce68fe387d25687",
+      "359963.arff": "174dd72f0660820909c3f39d43476b26da8a4cf552bdea9b11538b1b593f5394"
+    }
+  },
+  {
+    "name": "mfeat-factors",
+    "id": 12,
+    "task": 359961,
+    "version": "1",
+    "source": "http://archive.ics.uci.edu/ml/datasets/Multiple+Features",
+    "license": "Public",
+    "target": "class",
+    "rows": 2000,
+    "features": 216,
+    "repeated": 6,
+    "files": {
+      "12.json": "10612b96ed5fdf1ce62505c688ce6b4fed4351787750a2e60bac1fde7128af9d",
+      "12.pq": "13d4c14a2e2ca20c39204696617737a80fe085e1acea543b801d125f8689a490",
+      "t359961.json": "a146a21a4b0e78b330b1c8867ec7958a0ec33c72c313e6304109694e6b6284dc",
+      "359961.arff": "ebdae74ff695373a6802f783737863bf7980e9a4e825458d7cff8bdb664974df"
+    }
+  },
+  {
+    "name": "car",
+    "id": 40975,
+    "task": 359960,
+    "version": "3",
+    "source": "https://archive.ics.uci.edu/ml/datasets/car+evaluation",
+    "license": "Public",
+    "target": "class",
+    "rows": 1728,
+    "features": 6,
+    "repeated": 0,
+    "files": {
+      "40975.json": "b057887b9d5e612dd6d51150ec5ad3438de4ff3640cfe5bb6ea78324e47dd572",
+      "40975.pq": "e0d79e12921ad5070e169628ad8711d698141b54a619626b5d0149143f2fb310",
+      "t359960.json": "a64254839d9d9b0dd305921a84abda6170d3a353816022b924e0bb2d51900503",
+      "359960.arff": "297b7ed30c9e95336611fa6f30b0edefa2caba6636aff19d865c6477d234e007"
+    }
+  },
+  {
+    "name": "cmc",
+    "id": 23,
+    "task": 359959,
+    "version": "1",
+    "source": "https://archive.ics.uci.edu/ml/datasets/Contraceptive+Method+Choice",
+    "license": "Public",
+    "target": "Contraceptive_method_used",
+    "rows": 1473,
+    "features": 9,
+    "repeated": 115,
+    "files": {
+      "23.json": "e05506bb4e476df1e56e2d0e3237790886da8aa2a5b749532cf40c90618eef13",
+      "23.pq": "e27aa2f656cddac85adabdc4d2d4398656b9d499b4efce447640b15549cd5640",
+      "t359959.json": "eb7c7b02d6db437b624d59f54fbcce28f0f4c9220275459bb2f3280eaa5132c4",
+      "359959.arff": "e531b93fa494aa399c9c57fdf2b0ffef02a2ef4fb8ce0cfd8062f8d812e1febd"
+    }
+  },
+  {
+    "name": "qsar-biodeg",
+    "id": 1494,
+    "task": 359956,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "Class",
+    "rows": 1055,
+    "features": 41,
+    "repeated": 3,
+    "files": {
+      "1494.json": "50d767149786e8575498ad27888274e402004a8767a8f14b8dcee8fdd03dd7c6",
+      "1494.pq": "f05e986f475346d3142dcac8a22ccbcf0c63666517e9f5ce7cded692ca2df7d3",
+      "t359956.json": "fb4859350a0e729e798dee996ee4f2158033f4ae2c7139b73ca56318b745979a",
+      "359956.arff": "650f164f748492e63e8e4fc2e0903ae50024458aeccc86f303db1b62695144b0"
+    }
+  },
+  {
+    "name": "eucalyptus",
+    "id": 188,
+    "task": 359954,
+    "version": "1",
+    "source": "http://www.cs.waikato.ac.nz/ml/weka/datasets.html",
+    "license": "Public",
+    "target": "Utility",
+    "rows": 736,
+    "features": 19,
+    "repeated": 0,
+    "files": {
+      "188.json": "fb38305be387b51b5d8197f1b30e074c3d201e5cae532cbba8f749336fa7db46",
+      "188.pq": "40d70a65201f73b1000552323048c7a80816693a4f8cdde66c2ce3971d80a8b8",
+      "t359954.json": "6e7a628f10105efafa6b37e64c69e29ba452a826956bf486086a88b8024d8f2d",
+      "359954.arff": "ed91d60ba8898d48877b73b73c70734a93823d010bb26eb3e615c80298c05b7a"
+    }
+  },
+  {
+    "name": "house_prices_nominal",
+    "id": 42563,
+    "task": 359951,
+    "version": "1",
+    "source": "https://www.kaggle.com/c/house-prices-advanced-regression-techniques",
+    "license": "Public",
+    "target": "SalePrice",
+    "rows": 1460,
+    "features": 79,
+    "repeated": 0,
+    "files": {
+      "42563.json": "49953f5a99f43d20a022966be4a84e04d4fc9c2a45648176d72c11e9f1768cb7",
+      "42563.pq": "a9feddbb2451a81d42934d311586e268e5cc92e0e9de03350bde6329baec64cb",
+      "t359951.json": "711ba195015a60948bd4eddfc56fc2be7c6dd0ddd8e3ac5b5561f32b5f29f3d7",
+      "359951.arff": "f0927fe186a14e8eefa132103d823b15657afaf3a216da3341080867c906a64a"
+    }
+  },
+  {
+    "name": "house_sales",
+    "id": 42731,
+    "task": 359949,
+    "version": "3",
+    "source": "https://www.kaggle.com/harlfoxem/housesalesprediction",
+    "license": "CC0 Public Domain",
+    "target": "price",
+    "rows": 21613,
+    "features": 21,
+    "repeated": 1,
+    "files": {
+      "42731.json": "e7e531331989dbe49bffac5e8adbc0c89d62d3a55a693b8d6f7dc0f241663aee",
+      "42731.pq": "02930421659bd5c0a460298822f7bdf545624102056d5e4b8e0484ceb5da81d4",
+      "t359949.json": "80006e11bbed9671d713f3f8c863619bfffab2dc467188cd377f3b05840934c2",
+      "359949.arff": "22d5e27957ea30cecccd53ca67252e72b6d429576b7c6c78473277a8356144c1"
+    }
+  },
+  {
+    "name": "abalone",
+    "id": 42726,
+    "task": 359944,
+    "version": "5",
+    "source": "",
+    "license": "Public",
+    "target": "Class_number_of_rings",
+    "rows": 4177,
+    "features": 8,
+    "repeated": 0,
+    "files": {
+      "42726.json": "14c1a1c9542404691ad3568cf7f59d2bcd577f7911cbabdd77d10da4b709711b",
+      "42726.pq": "b0a90f603f109ffc2812b353203e2fa2db5292607ddb561fdbf853326d2afc80",
+      "t359944.json": "9e80cb79c250e298a6600a34d39ccab0f32f2d2da83c701d81d9b1935c3eab4a",
+      "359944.arff": "bc6916615a72d37e5147fa3872b577774536f4effb258fc7333bf0f1a961f5f2"
+    }
+  },
+  {
+    "name": "colleges",
+    "id": 42727,
+    "task": 359942,
+    "version": "14",
+    "source": "https://beachpartyserver.azurewebsites.net/VueBigData/DataFiles/Colleges.txt",
+    "license": "NA",
+    "target": "percent_pell_grant",
+    "rows": 7063,
+    "features": 45,
+    "repeated": 0,
+    "files": {
+      "42727.json": "ce5602710dcd2e1655e32f20a57d3597448f7efe9350934cc7793f75415c40a7",
+      "42727.pq": "28652bbbe7581dbe0495d3367f1ca5c067f43bbfb9d7a829436c5ba157236a59",
+      "t359942.json": "c76e7e01c1b7103372e4f4eb58031dbe233c0ab3822c7cdcaece9738a015214a",
+      "359942.arff": "cf412a531c9758ec6e3e1612e61401c7ab67d185b05fd800a66c0f8ff20a5f76"
+    }
+  },
+  {
+    "name": "OnlineNewsPopularity",
+    "id": 42724,
+    "task": 359941,
+    "version": "2",
+    "source": "",
+    "license": "Public",
+    "target": "shares",
+    "rows": 39644,
+    "features": 59,
+    "repeated": 0,
+    "files": {
+      "42724.json": "3d747dcd8aafd1793179e572ed5992606a0577dca84a76974beb47eae23992a2",
+      "42724.pq": "5988dac16bff5942545ac3a195b7c34408d7464f7879a5f6b39d5a5874858971",
+      "t359941.json": "97c4c2cd7adee250d2081d0524bb98e5a602be8c2cd2ff7353312269668b7921",
+      "359941.arff": "05266a8f67adc5249554d1a47dc4b4678cc3cb5f427a1f45b554e098f27fb6cc"
+    }
+  },
+  {
+    "name": "black_friday",
+    "id": 41540,
+    "task": 359937,
+    "version": "1",
+    "source": "",
+    "license": "GPL-1",
+    "target": "Purchase",
+    "rows": 166821,
+    "features": 9,
+    "repeated": 90725,
+    "files": {
+      "41540.json": "85f2c6bb4a932834bd9de78b01f4f2eab9fe7528540a6fd19368e113299b5f22",
+      "41540.pq": "ad576e8ea12fe8ecbe33f9743820f6e8c4e334b118a4c916748e45f95634bd54",
+      "t359937.json": "b973d744501d8606f00cb9f711a6d075d3ec37de4f41e34c0a1febe3b32e5187",
+      "359937.arff": "c5c94656ff7f383cb9c1fcbe6b25d99832a263479c71d49e6e1f3b4abfa83afc"
+    }
+  },
+  {
+    "name": "elevators",
+    "id": 216,
+    "task": 359936,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "Goal",
+    "rows": 16599,
+    "features": 18,
+    "repeated": 0,
+    "files": {
+      "216.json": "164ec22564c3b8ca89718756c239e8b51c8f3ea5b1dacf2280c46565b27185cf",
+      "216.pq": "27f6f0f99fa9248d45ec0b916ac402ff4cc98569712f292402ac121f5ca30066",
+      "t359936.json": "58ee1564dfef1d5ba759e95298584329ae02f436c062ce1b33e837a39f9aabea",
+      "359936.arff": "dee770a07fe1bb5e08b64b7587b8c70d26019027fd0680c3174cfdd698940735"
+    }
+  },
+  {
+    "name": "Mercedes_Benz_Greener_Manufacturing",
+    "id": 42570,
+    "task": 233215,
+    "version": "2",
+    "source": "https://www.kaggle.com/c/mercedes-benz-greener-manufacturing/overview",
+    "license": "Public",
+    "target": "y",
+    "rows": 4209,
+    "features": 376,
+    "repeated": 298,
+    "files": {
+      "42570.json": "72883e28ec840c0b02d048e9d262fbd87c6e1de1edc4bf1b1ba02a65b575a04c",
+      "42570.pq": "9c49eeef507de5c290f34ba0de90f466f9d5144f8ed8d1c21db563c2e2a88b7a",
+      "t233215.json": "fea4fc95ee0916a49ca624e616b3f5aa9c2998fc38f9962b0383ff0c9964ec07",
+      "233215.arff": "e710c33ea1bdbf24007e69cd8544c0ce1f10a9cd9ca7bb3b729db2cc985446dd"
+    }
+  },
+  {
+    "name": "Allstate_Claims_Severity",
+    "id": 42571,
+    "task": 233212,
+    "version": "1",
+    "source": "https://www.kaggle.com/c/allstate-claims-severity",
+    "license": "Public",
+    "target": "loss",
+    "rows": 188318,
+    "features": 130,
+    "repeated": 1,
+    "files": {
+      "42571.json": "ef24094e5d3096e4581bcfbe7d3cd79c8b1e736a53bc646c5250a58ac052939d",
+      "42571.pq": "ac21667aef2bc755dd2f5911ccbdc659aff58322d2ebace284a0d46d846b2933",
+      "t233212.json": "3b28f7adaee2f1e8d92ce2d8728321ced696348e959e52f28224cfa654062600",
+      "233212.arff": "d2b4cf0c73eeb0515b846af9d6793dbdd0f6953b1ecddebf49821a845596ed5a"
+    }
+  },
+  {
+    "name": "diamonds",
+    "id": 42225,
+    "task": 233211,
+    "version": "1",
+    "source": "",
+    "license": "public domain",
+    "target": "price",
+    "rows": 53940,
+    "features": 9,
+    "repeated": 345,
+    "files": {
+      "42225.json": "c2732a51d26257bdb31c56490080c24f98b5589e246bf055938a1a98ecdf8541",
+      "42225.pq": "a8bed5e78fc346a17585171d310d949e33b1d18def72660e68f5e9b82f69e6de",
+      "t233211.json": "81107d5b8673f489d472337d1ddea594f4c7dd2de118b7fdf1a8de68cb3aa60e",
+      "233211.arff": "283d4b42890169a00d36d863992da387bb5cd2d88320271ed89cde4b56b29299"
+    }
+  },
+  {
+    "name": "jannis",
+    "id": 41168,
+    "task": 211979,
+    "version": "1",
+    "source": "https://automl.chalearn.org/data",
+    "license": "Public",
+    "target": "class",
+    "rows": 83733,
+    "features": 54,
+    "repeated": 0,
+    "files": {
+      "41168.json": "e7d2b226156d196d5fd9a5d181897c8dd8e7d3a742602016340984f2e27281a2",
+      "41168.pq": "67c0583843715eb45c65e3f4a8a4196067c3a4d7100c792e14c4f4a1372093d1",
+      "t211979.json": "da614558e108b08b01b81043c9e1956eb2b5c20500c25a41669495d09d5b03ea",
+      "211979.arff": "c6de43cdebb2e07ff0f5f4a0abd44b0e62c1d975792493fba134552aee54ce04"
+    }
+  },
+  {
+    "name": "steel-plates-fault",
+    "id": 40982,
+    "task": 168784,
+    "version": "3",
+    "source": "",
+    "license": "Public",
+    "target": "target",
+    "rows": 1941,
+    "features": 27,
+    "repeated": 0,
+    "files": {
+      "40982.json": "554bfa94ace5ed80ef5eaf0c3c23f610666ab4da018130b7e511241df96ef298",
+      "40982.pq": "48f4debddabbc8243ac4657ecd6a94b2e0dba80566beb73c2678d64f377e48ca",
+      "t168784.json": "c68f920e457fde7c2b71750470cca527dfd051abbcbd2fd5553a80c080112500",
+      "168784.arff": "2845115c79677e209ca2e2b87dafc6f8aaacdd331896aa80a2b85a030a9c2b83"
+    }
+  },
+  {
+    "name": "credit-g",
+    "id": 31,
+    "task": 168757,
+    "version": "1",
+    "source": "https://archive.ics.uci.edu/ml/datasets/statlog+(german+credit+data)",
+    "license": "Public",
+    "target": "class",
+    "rows": 1000,
+    "features": 20,
+    "repeated": 0,
+    "files": {
+      "31.json": "0a42592519aeb3f473eac041a5b65c9054d46cf94665c489386dbe3371348f6a",
+      "31.pq": "5855869a10f25163c983e29b48bd11d5c3b2bddebe53cd305573083d23c8078f",
+      "t168757.json": "85d7f40ac2abb0693d6ce7e9c17f142e0f8cacc1a20a76694b3d3623b24b360e",
+      "168757.arff": "71a9403433b9461501ecddd9388889c519d423fbaf33a4f5832484ed8dece7b5"
+    }
+  },
+  {
+    "name": "phoneme",
+    "id": 1489,
+    "task": 168350,
+    "version": "1",
+    "source": "https://sci2s.ugr.es/keel/dataset.php?cod=105#sub2",
+    "license": "Public",
+    "target": "Class",
+    "rows": 5404,
+    "features": 5,
+    "repeated": 9,
+    "files": {
+      "1489.json": "676e2a47193feddb703956ecd9f8b4b040eed058e7fbc9361125dd0166a95b66",
+      "1489.pq": "35ff4070f59b86a45fa21c6ce16a49ace015f8633cc36fc6b795a6b918bba55d",
+      "t168350.json": "15bf3e33a5e582bb17fe7a92a96ccd8da65a4afbea77c22ddd9d79af30deeefa",
+      "168350.arff": "9a119f05550ea6ccb2204dc603e39f69cb4824cbd7182be9163bdc63b6cc6a3c"
+    }
+  },
+  {
+    "name": "KDDCup09_appetency",
+    "id": 1111,
+    "task": 3945,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "APPETENCY",
+    "rows": 50000,
+    "features": 230,
+    "repeated": 0,
+    "files": {
+      "1111.json": "8b102ab8fb264ea3a1544adc8e173a5c8d4c314e08d405704a859b5b05c809cf",
+      "1111.pq": "67d788a8e1009b1668a9205ceec90cc07e881301bd7ac2ad7ec4db4c67e48528",
+      "t3945.json": "15a5ce27158329ab64958663c2d10329c798bf383c3be060941a878aeace8cac",
+      "3945.arff": "bbb18bae882afc9886072d8a222eff8422b1980d2a173d7d24483569b3072714"
+    }
+  },
+  {
+    "name": "yeast",
+    "id": 181,
+    "task": 2073,
+    "version": "1",
+    "source": "",
+    "license": "Public",
+    "target": "class_protein_localization",
+    "rows": 1484,
+    "features": 8,
+    "repeated": 31,
+    "files": {
+      "181.json": "ac201962240d340c83f3979cc34551aeee795c843cc9072be0b44d69f258aa90",
+      "181.pq": "60b85792a14915f53c2e059e90c14259b2fee2c509afaa04ed2d19e6d390a7fb",
+      "t2073.json": "2bfba825812dc3cc8c9d4ad684a6bd58e32a7f374066883dfe6e3801a2dd386e",
+      "2073.arff": "a4f6fa89094af64329d86a927bbce3810e078d2e4fa413b3f8f76b5d4ee47cfa"
+    }
+  },
+  {
+    "name": "gbsg",
+    "id": 46131,
+    "task": null,
+    "version": "1",
+    "source": "",
+    "license": "Publicly available",
+    "target": "status,time",
+    "rows": 2232,
+    "features": 7,
+    "repeated": 14,
+    "files": {
+      "46131.json": "62f76c527c13b7c0fc0998bfe727bb8525fac666d22e0a89f0d21e45fbf2a9cf",
+      "46131.pq": "426995707e43a2c2f9fd9cd505291aace2ddb58b4ca114385a935bd8f566063f"
+    }
+  },
+  {
+    "name": "metabric",
+    "id": 46142,
+    "task": null,
+    "version": "1",
+    "source": "",
+    "license": "Publicly available",
+    "target": "status,time",
+    "rows": 1903,
+    "features": 9,
+    "repeated": 0,
+    "files": {
+      "46142.json": "ac13e20ce7f12acd55d0986f5a98ecb5ed6a5ec23d3b54ad44c1ac299743f52a",
+      "46142.pq": "98abbdde783307b3d8067bc665c9f11d68860f2aff16a8f331bfb5f6dbb02a86"
+    }
+  },
+  {
+    "name": "support",
+    "id": 46144,
+    "task": null,
+    "version": "2",
+    "source": "",
+    "license": "Publicly available",
+    "target": "status,time",
+    "rows": 4000,
+    "features": 14,
+    "repeated": 0,
+    "files": {
+      "46144.json": "2de8b9c60aa616f29142653bc8eea4b5a0c6439f1b76a03ac88d0b46467613cf",
+      "46144.pq": "c465671847ed605fa331dce0c4a12f123e2eda8427d20fd4e3202e2277a8a285"
+    }
+  },
+  {
+    "name": "lung",
+    "id": 46162,
+    "task": null,
+    "version": "2",
+    "source": "",
+    "license": "Publicly available",
+    "target": "status,time",
+    "rows": 167,
+    "features": 8,
+    "repeated": 0,
+    "files": {
+      "46162.json": "d9611fd1ac7cd001b12584c5667e0522e4aec7392dd08321ca69c830337278d2",
+      "46162.pq": "5f874eb1ee7fb3bc0787d457d8ef865ff62f7866e23eab70af59aed39255e1a8"
+    }
+  },
+  {
+    "name": "veteran",
+    "id": 46166,
+    "task": null,
+    "version": "3",
+    "source": "",
+    "license": "Publicly available",
+    "target": "status,time",
+    "rows": 137,
+    "features": 6,
+    "repeated": 0,
+    "files": {
+      "46166.json": "bb6324dec777bfea357f2a3a66c601c4110f8ed82e38ac9710fa11eddc05d01f",
+      "46166.pq": "eeeebbf82cd8d01071370646e74283fca8d1de4707ec810da0e827b6c48afa70"
+    }
+  },
+  {
+    "name": "check_times",
+    "id": 47177,
+    "task": null,
+    "version": "1",
+    "source": "",
+    "license": "MIT",
+    "target": "status,time",
+    "rows": 13626,
+    "features": 22,
+    "repeated": 1,
+    "files": {
+      "47177.json": "ddf7c35af734dd53683eb6245e4a93c3f0d92faef17c93681a185da4461f0133",
+      "47177.pq": "b55a6f4000ea2f636f461058edb0381d2a60ce2fc10ebb720191311b01883e6d"
+    }
+  }
+]

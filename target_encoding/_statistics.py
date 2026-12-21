@@ -13,6 +13,8 @@ class TargetStatistic:
         self.is_fitted = False
 
     def discretize(self, x_array):
+        if self.bins is None:
+            raise ValueError("No numeric intervals have been fitted.")
         if self.binning == "quantile":
             return np.searchsorted(self.bins, x_array)
         return np.digitize(x_array, self.bins)

@@ -1,7 +1,12 @@
 # Release history
 
-## Unreleased
+## 2.0.0
 
+- Added `TargetEncodingClassifier` and `TargetEncodingRegressor` with additive updates, multiple bin resolutions and optional validation-based feature selection.
+- Added multiclass probability encoding, missing-value groups, mixed-table input and a specialized `target_encoding.survival.SurvivalRanker`.
+- Changed encoder defaults independently by target. Binary encoding and the one-step risk rule retain their baseline settings. See [migration instructions](docs/migration.md) and [the benchmark](experiments/v2/README.md).
+- Vectorized numeric lookups, reused training partitions and restricted inference to selected columns. Refit all previously saved estimators.
+- New prediction classes no longer inherit transformer methods. Use `X` and `y` keyword arguments and a separate encoder for feature generation.
 - Added `make_target_pipeline` for Ridge, logistic regression, estimator objects and optional installed plugins. Numeric inputs can travel alongside their cross-fitted encodings.
 - Preserved column names and added checks for reordered DataFrame columns and invalid fold indices.
 - Separated statistics, splitting, encoding and prediction while retaining the historical module paths.

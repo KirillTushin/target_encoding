@@ -21,23 +21,40 @@ SURVIVAL = {
 
 
 def download(name, urls, prefix):
+    """Resume validated byte ranges after interrupted large transfers."""
     path = CACHE / name
-    if not path.exists():
-        for url in urls:
+    if path.exists():
+        return path
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    for url in urls:
+        for attempt in range(3):
+            start = tmp.stat().st_size if tmp.exists() else 0
+            headers = {"Accept-Encoding": "identity"}
+            if start:
+                headers["Range"] = f"bytes={start}-"
             try:
-                r = requests.get(url, timeout=(10, 90))
-                r.raise_for_status()
-                if not r.content.lstrip().lower().startswith(prefix):
-                    raise ValueError(f"Unexpected file for {name}")
-                tmp = path.with_suffix(path.suffix + ".tmp")
-                tmp.write_bytes(r.content)
+                with requests.get(url, timeout=(20, 120), headers=headers, stream=True) as response:
+                    response.raise_for_status()
+                    resumed = response.status_code == 206
+                    if resumed and not response.headers.get("Content-Range", "").startswith(
+                        f"bytes {start}-"
+                    ):
+                        raise ValueError(f"Bad resume offset for {name}")
+                    with tmp.open("ab" if resumed else "wb") as stream:
+                        for chunk in response.iter_content(64 * 1024):
+                            stream.write(chunk)
+                with tmp.open("rb") as stream:
+                    if not stream.read(1024).lstrip().lower().startswith(prefix):
+                        raise ValueError(f"Unexpected file for {name}")
                 tmp.replace(path)
-                break
+                return path
             except (ValueError, requests.RequestException) as exc:
-                print(name, str(exc)[:155], flush=True)
-        else:
-            raise OSError(name)
-    return path
+                print(name, attempt + 1, str(exc)[:155], flush=True)
+                if isinstance(exc, ValueError) or isinstance(exc, requests.HTTPError):
+                    if tmp.exists():
+                        tmp.unlink()
+                    break
+    raise OSError(name)
 
 
 def get_item(row):
@@ -72,16 +89,19 @@ def get_item(row):
 
 
 def zenodo():
-    meta = requests.get("https://zenodo.org/api/records/19486864", timeout=30).json()["files"][0]
     archive = download(
         "survival.zip",
         [
-            meta["links"]["self"],
             "https://zenodo.org/records/19486864/files/slds-lmu/paper_2023_survival_benchmark-v2.2.zip?download=1",
+            "https://zenodo.org/api/records/19486864/files/slds-lmu%2Fpaper_2023_survival_benchmark-v2.2.zip/content",
         ],
         b"pk",
     )
-    assert "md5:" + hashlib.md5(archive.read_bytes()).hexdigest() == meta["checksum"]
+    if (
+        hashlib.sha256(archive.read_bytes()).hexdigest()
+        != "7e417d6c605e9c86e72441bd9373aa0f2eb316b93d7e0f30d9dd2855ae7d57be"
+    ):
+        raise ValueError("Unexpected checksum for the survival benchmark v2.2 archive.")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.exceptions import NotFittedError
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GridSearchCV, KFold
+from sklearn.model_selection import GridSearchCV, KFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 
 from target_encoding import TargetEncoder, TargetEncodingClassifier, TargetEncodingRegressor
@@ -182,3 +182,88 @@ def test_errors_and_refit():
         SurvivalRanker(objective="wrong").fit([[0], [1]], [[1, 2], [0, 3]])
     e = TargetEncoder(target_type="binary").fit([[0], [0]], ["yes", "no"])
     np.testing.assert_array_equal(e.transform([[0]]), [[0.5]])
+
+
+@pytest.mark.parametrize("kind", ["quantile", "uniform"])
+def test_legacy_single_column_statistics_match_inference(kind):
+    from target_encoding.utils import TargetStatistic
+
+    x = np.arange(100, dtype=float)
+    y = x % 7
+    stat = TargetStatistic(alpha=3, max_bins=4, binning=kind)
+    stat.fit(x, y)
+    enc = TargetEncoder(alpha=3, max_bins=4, binning=kind).fit(x[:, None], y)
+    expected = [stat.map_cat[i] for i in stat.discretize(x)]
+    np.testing.assert_allclose(enc.transform(x[:, None]).ravel(), expected)
+    stat.fit(x[:2], y[:2])
+    with pytest.raises(ValueError, match="intervals"):
+        stat.discretize(x)
+
+
+@pytest.mark.parametrize(
+    "kind,y,expected",
+    [
+        ("binary", [0, 1] * 6, (10, 30, "uniform", (3, 3))),
+        ("continuous", list(range(12)), (10, 30, "quantile", (5,))),
+        ("multiclass", [0, 1, 2] * 4, (5, 16, "quantile", (5,))),
+        ("auto", ["blue", "red", "green"] * 4, (5, 16, "quantile", (5,))),
+    ],
+)
+def test_per_task_encoder_defaults(kind, y, expected):
+    x = np.arange(12)[:, None]
+    enc = TargetEncoder(target_type=kind)
+    a = enc.fit_transform(x, y)
+    assert (enc.alpha_, enc.max_bins_, enc.binning_, enc.split_) == expected
+    explicit = TargetEncoder(
+        alpha=expected[0],
+        max_bins=expected[1],
+        binning=expected[2],
+        split=expected[3],
+        target_type=kind,
+    )
+    np.testing.assert_array_equal(a, explicit.fit_transform(x, y))
+    np.testing.assert_array_equal(enc.transform(x), explicit.transform(x))
+
+
+def test_default_steps_are_the_verified_settings():
+    x = np.arange(42)[:, None]
+    y = np.arange(42) % 3
+    for cls, params in [
+        (
+            TargetEncodingClassifier,
+            dict(max_bins=(4, 8, 16), n_iter=12, used_features=10, learning_rate=0.8),
+        ),
+        (
+            TargetEncodingRegressor,
+            dict(max_bins=(8, 16, 32), n_iter=24, used_features=3, learning_rate=0.5),
+        ),
+    ]:
+        a = cls().fit(x, y)
+        b = cls(**params, alpha=10, binning="quantile").fit(x, y)
+        method = "predict_proba" if cls is TargetEncodingClassifier else "predict"
+        np.testing.assert_array_equal(getattr(a, method)(x), getattr(b, method)(x))
+    assert SurvivalRanker().objective == "residual" and SurvivalRanker().n_iter == 1
+
+
+def test_categorical_lookup_keeps_missing_values_across_dtypes():
+    enc = TargetEncoder(alpha=0).fit(np.array([[None], [1], [2]], dtype=object), [1, 2, 3])
+    np.testing.assert_array_equal(enc.transform([[np.nan], [3.0]]), [[1.0], [2.0]])
+    enc.fit([[1], [2]], [3, 4])
+    np.testing.assert_array_equal(enc.transform(np.array([[1], [2]], dtype=object)), [[3.0], [4.0]])
+
+
+def test_held_out_predictions_exclude_outer_labels_at_all_steps():
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(90, 5))
+    y = np.arange(90) % 3
+    splits = list(KFold(3).split(x))
+    va = splits[0][1]
+    modified = y.copy()
+    modified[va] = (modified[va] + 1) % 3
+    for count in (1, 2, 6):
+        model = TargetEncodingClassifier(n_iter=count, selection="validation")
+        first = cross_val_predict(model, x, y, cv=splits, method="predict_proba")
+        second = cross_val_predict(model, x, modified, cv=splits, method="predict_proba")
+        np.testing.assert_array_equal(first[va], second[va])
+        # Ensure the perturbation actually changes fits that use these labels.
+        assert not np.array_equal(first[splits[1][1]], second[splits[1][1]])

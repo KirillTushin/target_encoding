@@ -19,7 +19,7 @@ def _entry_points():
     entries = metadata.entry_points()
     if hasattr(entries, "select"):
         return entries.select(group=_GROUP)
-    return entries.get(_GROUP, ())  # Python 3.9
+    return entries.get(_GROUP, ())  # type: ignore[attr-defined]  # Python 3.9
 
 
 def available_estimators():

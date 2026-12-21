@@ -19,7 +19,7 @@ _FINITE = (
 
 
 def validate_bins(alpha, max_bins, binning):
-    if not isinstance(alpha, Real) or not np.isfinite(alpha) or alpha < 0:
+    if not isinstance(alpha, Real) or not np.isfinite(float(alpha)) or alpha < 0:
         raise ValueError("alpha must be finite and nonnegative.")
     if not isinstance(max_bins, Integral) or max_bins < 1:
         raise ValueError("max_bins must be a positive integer.")
@@ -113,7 +113,7 @@ class TableTags:
     """Describe supported inputs on both sides of the sklearn 1.6 tag change."""
 
     def __sklearn_tags__(self):
-        tags = super().__sklearn_tags__()
+        tags = super().__sklearn_tags__()  # type: ignore[misc]  # sklearn mixin
         tags.input_tags.allow_nan = True
         tags.input_tags.categorical = True
         tags.target_tags.required = True

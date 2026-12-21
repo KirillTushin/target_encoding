@@ -36,7 +36,7 @@ class Partition:
 def partition(x, max_bins, binning):
     """Return a reusable partition, row codes and group sizes on training rows only."""
     if x.dtype.kind not in "biuf":
-        lookup = {}
+        lookup: dict = {}
         codes = np.fromiter((lookup.setdefault(k, len(lookup)) for k in x), np.intp, len(x))
         return (
             Partition("category", np.empty(0), lookup),
@@ -61,7 +61,9 @@ def partition(x, max_bins, binning):
 def statistics(codes, counts, y, alpha):
     """Group means of a matrix of targets. Empty bins always use the local prior."""
     prior = y.mean(axis=0)
-    sums = np.stack([np.bincount(codes, weights=v, minlength=len(counts)) for v in y.T], axis=1)
+    sums = np.stack(
+        [np.bincount(codes, weights=v, minlength=len(counts)) for v in y.T], axis=1
+    ).astype(float, copy=False)
     sums += alpha * prior
     sums /= np.where(counts > 0, counts + alpha, 1)[:, None]
     sums[counts == 0] = prior

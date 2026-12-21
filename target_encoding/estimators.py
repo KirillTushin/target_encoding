@@ -78,9 +78,15 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
         self.learning_rate = learning_rate
         self.selection = selection
 
-    def _learn(self, cols, names, start, objective, values):
+    def _learn(self, cols, names, start, objective, values, *, probability_mean=False):
         steps = train(
-            self, cols, start, objective, selection=self.selection, selection_target=values
+            self,
+            cols,
+            start,
+            objective,
+            selection=self.selection,
+            selection_target=values,
+            probability_mean=probability_mean,
         )
         self.steps_ = steps
         self.intercept_ = start
@@ -99,6 +105,27 @@ class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
     scaled by learning_rate. A tuple of max_bins cycles over resolutions.
     selection='validation' screens features by three-fold prediction error.
     """
+
+    def __init__(
+        self,
+        alpha=10,
+        max_bins=(8, 16, 32),
+        used_features=3,
+        binning="quantile",
+        *,
+        n_iter=24,
+        learning_rate=0.5,
+        selection="spread",
+    ):
+        super().__init__(
+            alpha,
+            max_bins,
+            used_features,
+            binning,
+            n_iter=n_iter,
+            learning_rate=learning_rate,
+            selection=selection,
+        )
 
     def fit(self, X, y):
         """Learn additive steps on training data."""
@@ -119,8 +146,30 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
 
     One step averages class probabilities. Multiple steps use diagonal
     Newton corrections with bounded updates and softmax normalization.
-    Binary and multiclass outputs follow classes_ order.
+    Binary and multiclass outputs follow classes_ order. learning_rate
+    scales logit corrections and has no effect on a single probability mean.
     """
+
+    def __init__(
+        self,
+        alpha=10,
+        max_bins=(4, 8, 16),
+        used_features=10,
+        binning="quantile",
+        *,
+        n_iter=12,
+        learning_rate=0.8,
+        selection="spread",
+    ):
+        super().__init__(
+            alpha,
+            max_bins,
+            used_features,
+            binning,
+            n_iter=n_iter,
+            learning_rate=learning_rate,
+            selection=selection,
+        )
 
     def fit(self, X, y):
         """Fit one shared partition per column across all classes."""
@@ -134,8 +183,6 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
         values = np.eye(k)[ids.ravel()]
         prior = values.mean(axis=0)
         if self.n_iter == 1:
-            if self.learning_rate != 1:
-                raise ValueError("Use learning_rate=1 for one-step class probabilities.")
             start = np.zeros(k)
 
             def objective(raw):
@@ -152,7 +199,7 @@ class TargetEncodingClassifier(ClassifierMixin, _AdditiveEstimator):
 
                 return np.column_stack((values - p, p * (1 - p))), correction
 
-        self._learn(cols, names, start, objective, values)
+        self._learn(cols, names, start, objective, values, probability_mean=self.n_iter == 1)
         self.classes_ = classes
         self.logit_ = self.n_iter > 1
         return self

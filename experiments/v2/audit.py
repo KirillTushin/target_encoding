@@ -32,7 +32,9 @@ def inspect(row):
             if i["name"] == "source_data"
         )
     else:
-        X = pd.read_parquet(CACHE / f"{data}.pq").drop(columns=["time", "status"])
+        X = pd.read_parquet(CACHE / f"{data}.pq", engine="fastparquet").drop(
+            columns=["time", "status"]
+        )
         label = "status,time"
     hashes = pd.util.hash_pandas_object(X, index=False)
     return dict(

@@ -33,7 +33,7 @@ def validate(model):
             raise ValueError(f"{name} must be a positive integer.")
     if (
         not isinstance(model.learning_rate, Real)
-        or not np.isfinite(model.learning_rate)
+        or not np.isfinite(float(model.learning_rate))
         or model.learning_rate <= 0
     ):
         raise ValueError("learning_rate must be finite and positive.")
@@ -58,7 +58,16 @@ def _held_out_merit(cols, values, model, bins):
     return skills
 
 
-def train(model, cols, start, objective, *, selection="spread", selection_target=None):
+def train(
+    model,
+    cols,
+    start,
+    objective,
+    *,
+    selection="spread",
+    selection_target=None,
+    probability_mean=False,
+):
     """An objective provides working targets and a map from means to updates."""
     schedule = validate(model)
     if selection not in ("spread", "validation"):
@@ -66,7 +75,7 @@ def train(model, cols, start, objective, *, selection="spread", selection_target
     n = len(cols[0])
     raw = np.tile(start, (n, 1))
     steps = []
-    cache = {}
+    cache: dict = {}
     # Reuse small partitions between steps without keeping training rows in the model.
     budget = 128 * 1024**2
     shortlist = np.arange(len(cols))
@@ -100,7 +109,7 @@ def train(model, cols, start, objective, *, selection="spread", selection_target
             scores.append(variance)
             candidates.append((j, spec, values, ids))
         order = np.argsort(-np.asarray(scores), kind="stable")[: model.used_features]
-        scale = model.learning_rate / len(order)
+        scale = (1.0 if probability_mean else model.learning_rate) / len(order)
         keep = tuple(candidates[k][:3] for k in order)
         steps.append(Step(keep, scale))
         if i + 1 < model.n_iter:

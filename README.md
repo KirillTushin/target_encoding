@@ -1,18 +1,18 @@
 # Target encoding
 
-Turn each column of a table into a smoothed estimate of the target. Use these estimates as features for another model, or average selected columns with the standalone binary classifier and regressor.
+Turn tabular columns into smoothed target means for another model, or train an additive predictor directly from those means. The core package depends on NumPy and scikit-learn.
 
-**Version 1.2.0** fixes incomplete cross-fitting and predictions that depended on other rows in the batch. Refit models trained with earlier versions. See the [release notes](https://github.com/KirillTushin/target_encoding/releases/tag/1.2.0).
-
-[Worked example](#how-the-numbers-are-calculated) · [Cross-fitting](#keep-a-rows-answer-out-of-its-features) · [Parameters](#parameter-reference) · [Benchmarks](experiments/README.md)
+**2.0.0 release candidate in this checkout.** [Migration from 1.2.0](docs/migration.md) · [Worked example](#how-the-numbers-are-calculated) · [Algorithms](docs/algorithms.md) · [Independent evaluation](experiments/v2/README.md)
 
 ## Install
 
-Install the [PyPI release](https://pypi.org/project/target-encoding/1.2.0/) with Python 3.9 or newer. Runtime dependencies are NumPy and scikit-learn.
+Use Python 3.9 or later. To try the candidate from this checkout, install it in a fresh virtual environment.
 
 ```sh
-python -m pip install target-encoding==1.2.0
+python -m pip install .
 ```
+
+For offline use, install the built wheel and [import the package in your notebook](docs/migration.md#optional-integrations). The optional extras are `tables`, `neural`, `test`, `dev`, `benchmark` and `validation`.
 
 ## Try the classifier
 
@@ -20,18 +20,26 @@ python -m pip install target-encoding==1.2.0
 from sklearn.datasets import load_breast_cancer
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
-from target_encoding import TargetEncoderClassifier
+from target_encoding import TargetEncodingClassifier
 
 X, y = load_breast_cancer(return_X_y=True)
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42, stratify=y
 )
-model = TargetEncoderClassifier(alpha=10, used_features=10)
-model.fit(X_train, y_train)
+model = TargetEncodingClassifier().fit(X_train, y_train)
 print(roc_auc_score(y_test, model.predict_proba(X_test)[:, 1]))
 ```
 
-For a numeric target, use `TargetEncoderRegressor` and call `predict`. Both predictors choose up to `used_features` columns by the standard deviation of their encoded **training** values. That ranking stays fixed at prediction time. The binary classifier accepts labels 0 and 1. Its scores may require separate calibration.
+| Goal | Import | Output |
+| --- | --- | --- |
+| Features for another model | `from target_encoding import TargetEncoder` | One column per feature, or per feature and class for multiclass targets |
+| Binary or multiclass prediction | `from target_encoding import TargetEncodingClassifier` | Original labels or probabilities ordered by `classes_` |
+| Numeric prediction | `from target_encoding import TargetEncodingRegressor` | One value per sample |
+| Ranking with right censoring | `from target_encoding.survival import SurvivalRanker` | Higher scores indicate earlier events |
+
+## What changed in 2.0
+
+Across ten selected AMLB tasks per group, the binary classifier improved median ROC AUC by 0.0171 over 1.2.0 and the regressor reduced median relative RMSE by 20.8%. Multiclass log loss fell by a median 29.5% compared with a one-step model. These comparisons use separate references. Tree ensembles usually performed better in the same experiment. See [fold results, settings and limitations](experiments/v2/README.md).
 
 ## Learn feature weights with Ridge
 
@@ -149,9 +157,24 @@ There are three ways to use the encoded matrix.
 
 1. Pass the encoded columns to another estimator. The Ridge example learns a weight per column.
 2. Combine the encodings with original numeric features. Compute both sets inside each training fold.
-3. Let `TargetEncoderClassifier` or `TargetEncoderRegressor` average a subset of columns. During fitting, the estimator ranks columns by the standard deviation of their full-training encodings. It saves the selected indices and keeps them fixed for future rows.
+3. Fit `TargetEncodingClassifier` or `TargetEncodingRegressor` directly. Each step ranks columns by the variance of their group estimates on training rows. The selected columns and their estimates stay fixed for future rows.
 
-For a new visit, if three selected columns yield 0.75, 0.30 and 0.45, their mean is 0.50. The binary classifier returns probabilities `[0.50, 0.50]` and breaks a tie in favor of class 0. A column with high spread can still be noisy, particularly when categories are rare. Compare alternatives on held-out data.
+For a one-step classifier, if three selected columns yield 0.75, 0.30 and 0.45, their mean is 0.50. The binary classifier returns probabilities `[0.50, 0.50]` and breaks a tie in favor of class 0. A column with high spread can still be noisy, particularly when categories are rare. Compare alternatives on held-out data.
+
+The iterative classifier adds corrections to class scores, then normalizes them into probabilities. The regressor starts at the training mean and fits the remaining errors. See [the worked regression step and survival calculations](docs/algorithms.md).
+
+### Defaults by task
+
+| Class and target | Smoothing | Bins | Training |
+| --- | ---: | --- | --- |
+| Encoder, binary | 10 | 30 uniform | Nested (3, 3) |
+| Encoder, multiclass | 5 | 16 quantile | 5 folds |
+| Encoder, regression | 10 | 30 quantile | 5 folds |
+| Classifier | 10 | 4, 8, 16 quantile | 12 steps, 10 features, learning rate 0.8 |
+| Regressor | 10 | 8, 16, 32 quantile | 24 steps, 3 features, learning rate 0.5 |
+| SurvivalRanker | 10 | 4 quantile | One residual step, up to 25 features |
+
+`TargetEncoder` resolves `alpha=None`, `max_bins=None`, `binning="auto"` and `split="auto"` at fit time. Inspect `alpha_`, `max_bins_`, `binning_` and `split_` after fitting. Binary training sets with fewer than nine rows use up to five ordinary folds. Cross-fitting requires at least two rows. Numeric targets containing only 0 and 1 use binary settings. Set `target_type="continuous"` for numerical responses or `"multiclass"` for integer class codes. String labels are inferred.
 
 ### Parameter reference
 
@@ -164,13 +187,13 @@ For a new visit, if three selected columns yield 0.75, 0.30 and 0.45, their mean
 | `split=(3, 3)` | Historical default. Each of three outer blocks is encoded independently using three inner folds within that block. Each row uses about 2/9 of the data. |
 | `split=()` | Encode the same rows used to compute the means. This can leak labels during training. |
 
-Use a two-dimensional array in the same column order at fit and prediction time. Impute missing values first. String and object arrays use exact category matches. Keep continuous columns numeric and process mixed types separately when needed. Each validation row must occur exactly once. Splitters such as `TimeSeriesSplit` leave some rows uncovered and require a separate time-aware workflow.
+Use a two-dimensional array in the same column order at fit and prediction time. Missing inputs form a separate group. Unseen values use the training prior. For mixed input, use a pandas or Polars table so numeric columns retain their types. Each validation row must occur exactly once. Splitters such as `TimeSeriesSplit` leave some rows uncovered and require a separate time-aware workflow.
 
 `transform_train(X, y)` and `fit_transform(X, y)` are equivalent. `transform_test(X)` and `transform(X)` both use the full training statistics. Calling `fit(X, y).transform(X)` bypasses cross-fitting.
 
-## Pipeline extensions in the development branch
+## Pipeline extensions
 
-The code below requires an editable install of this checkout. The released 1.2.0 wheel supports the earlier examples. Its manual Ridge pipeline is equivalent to the default `make_target_pipeline()` on all 50 benchmark folds.
+The default `make_target_pipeline()` uses the settings from the manual Ridge example. It accepts a built-in model name, a cloneable estimator or an installed plugin.
 
 ```python
 from target_encoding import make_target_pipeline

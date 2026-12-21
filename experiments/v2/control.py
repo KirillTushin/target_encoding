@@ -19,6 +19,7 @@ from sklearn.metrics import (
 )
 from threadpoolctl import threadpool_limits
 
+from .audit import digest
 from .data import folds, prepare, read_task
 from .fetch import CACHE, ROOT, TASKS
 
@@ -186,7 +187,6 @@ def main():
     for row in sorted(CONTROLS, key=lambda r: -r[3]):
         if (row[4] > 2 and args.mode == "old") or (args.tasks and row[0] not in args.tasks):
             continue
-        from .audit import digest
 
         if row[0] not in audited or any(
             digest(CACHE / name) != expected for name, expected in audited[row[0]].items()

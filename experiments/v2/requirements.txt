@@ -1,0 +1,13 @@
+numpy==2.3.5
+scipy==1.18.1
+pandas==2.3.3
+fastparquet==2026.11.0
+cramjam==2.15.1
+scikit-learn==1.8.0
+threadpoolctl==3.8.0
+lightgbm==4.7.0
+catboost==1.2.10
+xgboost==3.4.1
+lifelines==0.30.3
+requests==2.34.2
+fsspec==2026.9.0

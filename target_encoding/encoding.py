@@ -20,14 +20,20 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     strings are class labels. Set target_type="multiclass" for integer
     class codes. Output order is feature first, then sorted class label.
 
-    split accepts a fold count, a splitter, or the legacy tuple of nested
+    With alpha=None and max_bins=None, multiclass uses 5 and 16 respectively.
+    Other targets use 10 and 30. Regression and multiclass use quantile
+    bins and five folds. Binary labels retain uniform bins and nested folds.
+    Set target_type explicitly when the meaning of numeric outcomes is ambiguous.
+    split also accepts a fold count, a splitter, or the legacy tuple of nested
     partitions. The empty tuple opts into in-sample encodings and can leak
     labels. Unseen categories use the training prior. Missing values form
     a separate category.
     """
 
+    classes_: np.ndarray
+
     def __init__(
-        self, alpha=10, max_bins=30, split=(3, 3), binning="uniform", *, target_type="auto"
+        self, alpha=None, max_bins=None, split="auto", binning="auto", *, target_type="auto"
     ):
         self.alpha = alpha
         self.max_bins = max_bins
@@ -54,33 +60,48 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         return np.eye(len(classes))[labels.ravel()], classes
 
     def _fit(self, X, y, training):
-        validate_bins(self.alpha, self.max_bins, self.binning)
         cols, names = table(X)
         raw = target(y, len(cols[0]))
         values, classes = self._outputs(raw)
         width = values.shape[1]
+        binary = self.target_type == "binary" or (
+            self.target_type == "auto" and width == 1 and np.isin(values, [0, 1]).all()
+        )
+        alpha = (5 if width > 1 else 10) if self.alpha is None else self.alpha
+        bins = (16 if width > 1 else 30) if self.max_bins is None else self.max_bins
+        binning = self.binning
+        if binning == "auto":
+            binning = "uniform" if binary else "quantile"
+        validate_bins(alpha, bins, binning)
+        split = self.split
+        if isinstance(split, str) and split == "auto":
+            split = (3, 3) if binary and len(raw) >= 9 else min(5, len(raw))
 
         def learn(x, v):
-            return BaseTargetEncoder(self.alpha, self.max_bins, self.binning).fit(x, v)
+            return BaseTargetEncoder(alpha, bins, binning).fit(x, v)
 
         result = None
         if training:
-            split = self.split
             if isinstance(split, Integral) or hasattr(split, "split"):
                 split = (split,)
             if not isinstance(split, (tuple, list)):
                 raise ValueError("split must be a fold count, splitter, or tuple.")
             result = np.empty((len(raw), len(cols) * width))
-            for train, valid in cv_splitter(np.arange(len(raw)), raw, split):
+            for train, valid in cv_splitter(np.arange(len(raw)), raw, tuple(split)):
                 v = values[train]
                 for i, col in enumerate(cols):
                     model = learn(col[train], v)
                     result[valid, i * width : (i + 1) * width] = model.transform(col[valid])
         self._encodings = [learn(col, values) for col in cols]
         remember(self, cols, names)
+        self.alpha_ = alpha
+        self.max_bins_ = bins
+        self.binning_ = binning
+        self.split_ = split
         self.n_outputs_ = width
         if classes is None:
-            vars(self).pop("classes_", None)
+            if hasattr(self, "classes_"):
+                del self.classes_
         else:
             self.classes_ = classes
         return result
