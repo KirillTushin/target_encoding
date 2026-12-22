@@ -2,11 +2,14 @@
 
 import json
 import re
+from email import message_from_string
+from importlib.metadata import distribution
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+import target_encoding
 from target_encoding import TargetEncoder
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +52,23 @@ def test_readme_navigation():
     anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
     for target in re.findall(r"\]\(#([^)]+)\)", README):
         assert target in anchors
+
+
+@pytest.mark.skipif(
+    Path(target_encoding.__file__).resolve().parent == ROOT / "target_encoding",
+    reason="Distribution CI checks the installed wheel outside the checkout",
+)
+def test_pypi_description():
+    raw = distribution("target-encoding").read_text("METADATA")
+    description = message_from_string(raw).get_payload()
+    latex = re.compile(r"^```math\n.+?\n```$", re.M | re.S)
+    html = re.compile(r'^<p align="center">(.+?)</p>$', re.M)
+    formulas = html.findall(description)
+    assert len(formulas) == len(latex.findall(README)) > 0
+    assert latex.sub("FORMULA", README).strip() == html.sub("FORMULA", description).strip()
+    assert all("\\" not in formula for formula in formulas)
+    assert "<sub>" in description and "<sup>" in description
+    assert "(3 + 3 · (6/9)) / (4 + 3)" in description
 
 
 def test_example_notebook():

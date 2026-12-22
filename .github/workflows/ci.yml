@@ -35,8 +35,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install ".[dev]"
-      - run: ruff check target_encoding tests experiments/*.py experiments/v2
-      - run: ruff format --check target_encoding tests experiments/*.py experiments/v2
+      - run: ruff check setup.py target_encoding tests experiments/*.py experiments/v2
+      - run: ruff format --check setup.py target_encoding tests experiments/*.py experiments/v2
       - run: mypy --ignore-missing-imports --check-untyped-defs target_encoding
       - run: python -m build
       - run: python -m twine check --strict dist/*.whl dist/*.tar.gz

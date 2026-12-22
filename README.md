@@ -52,7 +52,7 @@ New York has a perfect record, but only two visits. Smoothing pulls its estimate
 **1. Compute two averages.** Across all *N* visits, the average target is the overall purchase rate. For each city *c*, divide its purchase count by its visit count.
 
 ```math
-\mu = \frac{1}{N}\sum_{i=1}^{N} y_i
+\mu = \frac{\sum_{i=1}^{N} y_i}{N}
 \qquad
 \bar y_c = \frac{s_c}{n_c}
 ```
@@ -218,7 +218,7 @@ r_i^{(t)} = y_i - F_{t-1}(x_i)
 
 ```math
 F_t(x) = F_{t-1}(x) +
-\frac{\eta}{|S_t|}\sum_{j\in S_t}\mathrm{TE}_{r^{(t)},j}(x_j)
+\frac{\eta}{|S_t|}\cdot\sum_{j\in S_t}\mathrm{TE}_{r^{(t)},j}(x_j)
 ```
 
 For classification, the iterative model starts from log class frequencies, applies bounded corrections to each class score and converts scores to probabilities with softmax.

@@ -1,13 +1,12 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=77", "latex2mathml>=3.78.1,<4"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "target_encoding"
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 description = "Cross-fitted target mean encoding for categorical features and numeric bins"
 keywords = ["target encoding", "mean encoding", "categorical features", "scikit-learn"]
-readme = "README.md"
 requires-python = ">=3.9"
 authors = [{ name = "Tushin Kirill" }]
 license = "MIT"

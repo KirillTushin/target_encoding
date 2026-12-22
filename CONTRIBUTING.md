@@ -15,7 +15,9 @@ The optional hooks use the active environment's Ruff. Run `pre-commit install` i
 
 ## Documentation
 
-[README.md](README.md) is the user guide and the PyPI description. Keep the examples in reading order. Run `python -m pytest -q tests/test_documentation.py` to check them. Write equations in fenced `math` blocks and explain each calculation in plain language for readers without a math renderer.
+[README.md](README.md) is the single source for the user guide and the PyPI description. Keep the examples in reading order. Run `python -m pytest -q tests/test_documentation.py` to check them.
+
+Write equations in fenced `math` blocks and explain each calculation in plain language. GitHub renders the LaTeX directly. During a build, [setup.py](setup.py) uses `latex2mathml` to format the equations for PyPI with Unicode symbols, subscripts and superscripts. Check the grouping of fractions in the wheel description because they use a slash and parentheses.
 
 ## Code map
 
