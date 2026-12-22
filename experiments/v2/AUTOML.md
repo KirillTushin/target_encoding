@@ -1,12 +1,12 @@
 # Comparing TE with AutoML
 
-[Results](README.md) · [Task sources](README.md#benchmark-sources) · [Win counts](#how-often-did-te-win) · [Timings](#how-long-did-training-take-locally) · [Reproduction](#how-to-reproduce-the-comparison)
+[Results](RESULTS.md) · [Task sources](RESULTS.md#benchmark-sources) · [Win counts](#how-often-did-te-win) · [Timings](#how-long-did-training-take-locally) · [Reproduction](#how-to-reproduce-the-comparison)
 
 We compared the **standalone classifier and regressor** with four AutoML systems on the same 30 [OpenML tasks](tasks.json) and ten outer folds per task. The [AMLB 2023Q2 archive](https://github.com/PGijsbers/amlb-results) contains results for both one-hour and four-hour budgets. These are historical versions. The comparison cannot establish current state-of-the-art performance.
 
 **Three tasks account for all the standalone wins** against these four systems. On the other 27 tasks, all four systems scored better at both budgets. The best of the four beat standalone TE on every task.
 
-[All 613 matched comparisons](results/automl.csv) · [Local fold scores](results/folds.csv) · [Timing rerun](results/paired.csv) · [Release decisions](README.md)
+[All 613 matched comparisons](results/automl.csv) · [Local fold scores](results/folds.csv) · [Timing rerun](results/paired.csv) · [Release decisions](RESULTS.md)
 
 ## How often did TE win?
 
@@ -91,7 +91,7 @@ curl -fL https://raw.githubusercontent.com/PGijsbers/amlb-results/43a87ff4c44f84
 python -m experiments.v2.automl experiments/runs/v2/amlb_all.csv --check
 ```
 
-Omit `--check` to regenerate [the CSV](results/automl.csv). To rerun local timings after [setting up the benchmark data and dependencies](README.md#verify-the-archived-results), run the following command. The script checks all 100 rerun scores against the original records before updating [paired.csv](results/paired.csv).
+Omit `--check` to regenerate [the CSV](results/automl.csv). To rerun local timings after [setting up the benchmark data and dependencies](RESULTS.md#verify-the-archived-results), run the following command. The script checks all 100 rerun scores against the original records before updating [paired.csv](results/paired.csv).
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 python -m experiments.v2.paired

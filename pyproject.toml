@@ -7,7 +7,7 @@ name = "target_encoding"
 dynamic = ["version"]
 description = "Cross-fitted target mean encoding for categorical features and numeric bins"
 keywords = ["target encoding", "mean encoding", "categorical features", "scikit-learn"]
-readme = "docs/pypi.md"
+readme = "README.md"
 requires-python = ">=3.9"
 authors = [{ name = "Tushin Kirill" }]
 license = "MIT"

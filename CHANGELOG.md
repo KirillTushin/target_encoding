@@ -1,14 +1,14 @@
 # Release history
 
-[Overview](README.md) · [Migration](docs/migration.md) · [Evaluation](experiments/v2/README.md)
+[Overview](README.md) · [Migration](README.md#upgrading-from-12) · [Evaluation](experiments/v2/RESULTS.md)
 
 ## 2.0.0
 
-The new release separates feature generation from prediction. Choose a [workflow](README.md#choose-a-workflow), then check the [defaults for your target](docs/reference.md#defaults-by-task).
+The new release separates feature generation from prediction. Choose a [workflow](README.md#using-the-encoder), then check the [defaults for your target](README.md#defaults-by-task).
 
 ### Upgrading from 1.2.0
 
-Retrain existing models and regenerate training features after upgrading. The [migration guide](docs/migration.md) lists the historical settings and import paths.
+Retrain existing models and regenerate training features after upgrading. The [migration guide](README.md#upgrading-from-12) lists the compatibility names and method changes.
 
 - Use `TargetEncoder` for feature generation. The new `TargetEncodingClassifier` and `TargetEncodingRegressor` expose predictor methods only. The previous `TargetEncoderClassifier` and `TargetEncoderRegressor` remain available for compatibility.
 - The encoder resolves defaults from the target. Binary encoding retains the historical settings. Regression and multiclass encoding use quantile bins and five folds when enough rows are available.
@@ -25,8 +25,8 @@ Retrain existing models and regenerate training features after upgrading. The [m
 
 - Added iterative classification and regression with configurable bin resolutions and validation-based feature selection.
 - Added `target_encoding.survival.SurvivalRanker` for right-censored outcomes. It defaults to one residual step and offers optional hazard updates, subsample ranking, weighting and centering.
-- Added `make_target_pipeline` for Ridge, logistic regression, estimator objects and [plugins](docs/plugins.md). Optional raw numeric inputs can accompany the encoded features.
-- Restored the [worked guide](README.md#how-the-numbers-are-calculated) in Markdown. Added [independent benchmarks](experiments/v2/README.md) with separate decisions for each task and estimator type, plus a [comparison with published AutoML scores](experiments/v2/AUTOML.md).
+- Added `make_target_pipeline` for Ridge, logistic regression, estimator objects and [plugins](README.md#parameters). Optional raw numeric inputs can accompany the encoded features.
+- Restored the [worked guide](README.md#how-target-encoding-works) in Markdown. Added [independent benchmarks](experiments/v2/RESULTS.md) with separate decisions for each task and estimator type, plus a [comparison with published AutoML scores](experiments/v2/AUTOML.md).
 
 ## 1.2.0
 

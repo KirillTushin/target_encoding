@@ -1,3 +1,0 @@
-beautifulsoup4>=4.12
-latex2mathml>=3.77
-readme-renderer[md]>=44

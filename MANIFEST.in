@@ -4,9 +4,8 @@ include requirements.txt
 include CHANGELOG.md
 recursive-include tests *.py
 include CONTRIBUTING.md
-recursive-include docs *.md *.py *.html *.css *.js *.txt
 include experiments/Example*.ipynb
-include experiments/README.md experiments/benchmark.py experiments/extensions.py
+include experiments/RESULTS.md experiments/benchmark.py experiments/extensions.py
 include experiments/requirements.txt experiments/fold_scores.csv experiments/extension_scores.csv
 recursive-include experiments/v2 *.md *.py *.json *.csv
 include experiments/v2/requirements.txt

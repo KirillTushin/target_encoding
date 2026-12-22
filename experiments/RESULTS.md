@@ -1,8 +1,8 @@
 # Five binary tasks · historical comparison
 
-[Current benchmarks](v2/README.md) · [Fold results](fold_scores.csv) · [Pipeline results](extension_scores.csv)
+[Current benchmarks](v2/RESULTS.md) · [Fold results](fold_scores.csv) · [Pipeline results](extension_scores.csv)
 
-This study uses the 1.x `TargetEncoderClassifier` and exploratory splits. For 2.0 default behavior, see the [estimator reference](../docs/reference.md).
+This study uses the 1.x `TargetEncoderClassifier` and exploratory splits. For 2.0 default behavior, see the [estimator reference](../README.md#defaults-by-task).
 
 We tested whether learning separate weights for encoded columns helps over selecting ten columns and giving them equal weight. On these five binary tasks, the cross-fitted Ridge pipeline improved mean ROC AUC over the default classifier on every dataset. It beat Random Forest on two datasets. A tree ensemble led each task. On Wisconsin and Bank, Ridge on standardized inputs also beat Ridge on encoded inputs.
 

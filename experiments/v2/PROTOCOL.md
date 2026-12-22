@@ -1,6 +1,6 @@
 # Validation protocol for the 2.0 candidate
 
-[Results](README.md) · [Task sources](README.md#benchmark-sources) · [Task IDs](tasks.json) · [Frozen parameters](protocol.json)
+[Results](RESULTS.md) · [Task sources](RESULTS.md#benchmark-sources) · [Task IDs](tasks.json) · [Frozen parameters](protocol.json)
 
 The study plan below records the criteria used to select defaults. The later [comparison with published AutoML runs](AUTOML.md) had no role in those decisions.
 

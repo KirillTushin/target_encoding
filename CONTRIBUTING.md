@@ -11,20 +11,11 @@ mypy --ignore-missing-imports --check-untyped-defs target_encoding
 pre-commit run --all-files
 ```
 
-The optional hooks use the active environment's Ruff. Run `pre-commit install` if you want these checks on local commits. The [2.0 benchmark](experiments/v2/README.md) includes a pinned environment, a fixed protocol and an offline check of the results. The [original five-dataset benchmark](experiments/README.md) is archived separately.
+The optional hooks use the active environment's Ruff. Run `pre-commit install` if you want these checks on local commits. The [2.0 benchmark](experiments/v2/RESULTS.md) includes a pinned environment, a fixed protocol and an offline check of the results. The [original five-dataset benchmark](experiments/RESULTS.md) is archived separately.
 
 ## Documentation
 
-The [repository README](README.md) contains the full worked example. The shorter [PyPI description](docs/pypi.md) uses absolute links. Keep their quick starts identical. Run the example tests with `python -m pytest -q tests/test_documentation.py`.
-
-To build a local guide with an interactive smoothing example and a browser for the archived scores, run these commands from the repository root.
-
-```sh
-python -m pip install -r docs/requirements.txt
-python docs/build.py
-```
-
-Open `dist/docs/index.html` in a browser. The guide works offline. The separate `dist/docs/pypi.html` previews the package description with live badges. The builder checks links between Markdown documents, resolves section anchors and reads the two published time budgets from the archived CSV.
+[README.md](README.md) is the user guide and the PyPI description. Keep the examples in reading order. Run `python -m pytest -q tests/test_documentation.py` to check them. Write equations in fenced `math` blocks and explain each calculation in plain language for readers without a math renderer.
 
 ## Code map
 
@@ -38,7 +29,7 @@ Open `dist/docs/index.html` in a browser. The guide works offline. The separate 
 - `_splits.py` maps each nested block back to original row indices and checks coverage and separation.
 - `encoding.py` owns the training and inference paths, input checks and column order.
 - `estimators.py` owns feature selection and the standalone prediction rules.
-- `plugins.py` constructs scikit-learn pipelines and resolves optional [estimator factories](docs/plugins.md).
+- `plugins.py` constructs scikit-learn pipelines and resolves optional [estimator factories](README.md#parameters).
 - `target_encoding.py` and `utils.py` preserve historical import paths. Keep compatibility tests when moving a class.
 
 ## Changes to predictions
