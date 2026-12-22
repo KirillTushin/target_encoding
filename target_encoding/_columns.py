@@ -13,6 +13,11 @@ class Partition:
     mapping: Optional[dict] = None
 
     def indices(self, x):
+        if isinstance(x, np.ma.MaskedArray):
+            ids = self.indices(x.data)
+            # Missing buckets differ for categories, exact numeric keys and bins.
+            ids[x.mask] = self.indices(np.array([np.nan]))[0]
+            return ids
         if self.kind == "category":
             lookup = self.mapping
             assert lookup is not None
@@ -43,7 +48,10 @@ def partition(x, max_bins, binning):
             codes,
             np.bincount(codes, minlength=len(lookup) + 1),
         )
-    clean = x[~np.isnan(x)] if x.dtype.kind == "f" else x
+    if isinstance(x, np.ma.MaskedArray):
+        clean = x.compressed()
+    else:
+        clean = x[~np.isnan(x)] if x.dtype.kind == "f" else x
     # Short-circuit the full sort on continuous columns.
     unique = np.unique(clean[: max_bins * 3 + 1])
     if len(unique) <= max_bins and len(clean) > max_bins * 3 + 1:

@@ -19,6 +19,7 @@ Retrain existing models and regenerate training features after upgrading. The [m
 - Added multiclass probabilities, mixed-table input, separate groups for missing values and the fitted `target_mean_` fallback for unseen values.
 - Added optional joint categories and numeric bins with `interactions`. Automatic pair selection runs within each training fold and has separate controls for the number of pairs and their smoothing.
 - Preserved integer categories, rejected missing targets before text conversion and made generated feature names unique. Named inputs are checked for reordered columns.
+- Kept nullable integer IDs exact in pandas and Polars when a batch includes missing values. Fixed prediction with the compatibility estimators under scikit-learn's pandas output mode.
 - Added `n_jobs`, batched histogram calculations, reusable numeric partitions and prediction on independent row blocks. The default follows joblib and usually uses one thread.
 
 ### Models and integrations

@@ -23,13 +23,13 @@ class _TargetPredictor(TargetEncoder):
         if not isinstance(self.used_features, Integral) or self.used_features < 1:
             raise ValueError("used_features must be a positive integer.")
         super().fit(dataset, target_array)
-        spread = self.transform_test(dataset).std(axis=0)
+        spread = np.asarray(self.transform_test(dataset)).std(axis=0)
         self.selected_features_ = np.argsort(-spread, kind="stable")[: self.used_features]
         return self
 
     def predict(self, dataset):
         """Average the fitted column estimates for each row."""
-        encoded = self.transform_test(dataset)
+        encoded = np.asarray(self.transform_test(dataset))
         return np.mean(encoded[:, self.selected_features_], axis=1)
 
 
@@ -110,8 +110,9 @@ class _AdditiveEstimator(TableTags, BaseEstimator):
 class TargetEncodingRegressor(RegressorMixin, _AdditiveEstimator):
     """Estimate a numeric response with smoothed means of residuals.
 
-    n_iter=1 uses a single average. Further iterations fit residuals, each
-    scaled by learning_rate. A tuple of max_bins cycles over resolutions.
+    Every step scales the average residual correction by learning_rate.
+    Set n_iter=1 and learning_rate=1 to average the selected group means.
+    A tuple of max_bins cycles over resolutions.
     selection='validation' screens features by three-fold prediction error.
 
     interactions=None keeps individual columns. Use "pairwise" for all

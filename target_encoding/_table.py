@@ -71,12 +71,21 @@ def continuous(y):
 
 
 def _array(x):
-    if getattr(x, "dtype", None) is not None and getattr(x.dtype, "kind", None) in ("i", "u", "f"):
-        if hasattr(x, "to_numpy") and np.asarray(x).dtype.kind == "O":
-            x = x.to_numpy(dtype=float, na_value=np.nan)
+    dtype = getattr(x, "dtype", None)
+    kind = getattr(dtype, "kind", None)
     # Integer labels in a pandas Categorical still denote unordered groups.
-    categorical = getattr(getattr(x, "dtype", None), "name", None) == "category"
+    categorical = getattr(dtype, "name", None) == "category"
     a = np.asarray(x, dtype=object if categorical else None)
+    # A null can promote the entire column to float64, merging IDs above 2**53.
+    # Keep integer values and their missing mask separate, including in CV slices.
+    if dtype is not None and a.dtype.kind in "Of" and hasattr(x, "to_numpy"):
+        if kind in ("i", "u"):
+            values = x.to_numpy(dtype=dtype.numpy_dtype, na_value=0)
+            return np.ma.array(values, mask=x.isna().to_numpy())
+        if hasattr(x, "fill_null") and dtype.is_integer():  # Polars
+            return np.ma.array(x.fill_null(0).to_numpy(), mask=x.is_null().to_numpy())
+        if kind == "f" and a.dtype.kind == "O":
+            a = x.to_numpy(dtype=float, na_value=np.nan)
     if a.dtype.kind == "c":
         raise ValueError("Complex data not supported")
     if a.dtype.kind == "f" and np.isinf(a).any():

@@ -85,6 +85,15 @@ def test_polars_mixed_columns():
         assert isinstance(out, pl.DataFrame) and out.columns == x.columns
 
 
+def test_polars_nullable_integer_ids():
+    pl = pytest.importorskip("polars")
+    x = pl.DataFrame({"id": [2**56, 2**56 + 1, 2**56 + 2, None]})
+    encoder = TargetEncoder(alpha=0).fit(x[:3], [1, 2, 3])
+    np.testing.assert_array_equal(encoder.transform(x).ravel(), [1, 2, 3, 2])
+    encoder.fit(x, [1, 2, 3, 7])
+    np.testing.assert_array_equal(encoder.transform(x).ravel(), [1, 2, 3, 7])
+
+
 def test_boosting_eval_set():
     booster = pytest.importorskip("xgboost").XGBClassifier(
         n_estimators=5, n_jobs=1, early_stopping_rounds=2

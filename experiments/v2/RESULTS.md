@@ -84,7 +84,7 @@ We checked 10 binary, 10 multiclass and 10 regression tasks. No task from the de
 
 ## Speed and memory
 
-The [raw timings](results/speed.json) use 10 paired runs after warm-up, alternating package order on the same Apple Silicon machine. Both releases use the same one-step binary settings and the same five-fold encoder. Values are median times in milliseconds for 1.2.0 → 2.0.0.
+The [raw timings](results/speed.json) compare 1.2.0 with an early 2.0.0 build, before the batched histograms and parallel execution added later. We ran 10 paired trials after warm-up, alternating package order on the same Apple Silicon machine. Both builds use the same one-step binary settings and the same five-fold encoder. Values are median times in milliseconds for 1.2.0 → early 2.0.0.
 
 | Operation | Continuous, 12,000 × 32 | Discrete, 24,000 × 16 |
 | --- | ---: | ---: |

@@ -5,6 +5,7 @@ import pickle
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn import config_context, get_config
 from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.exceptions import NotFittedError
@@ -12,8 +13,33 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV, KFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 
-from target_encoding import TargetEncoder, TargetEncodingClassifier, TargetEncodingRegressor
+from target_encoding import (
+    TargetEncoder,
+    TargetEncoderClassifier,
+    TargetEncoderRegressor,
+    TargetEncodingClassifier,
+    TargetEncodingRegressor,
+)
 from target_encoding.survival import SurvivalRanker, concordance_index
+
+
+@pytest.mark.skipif("transform_output" not in get_config(), reason="Requires scikit-learn 1.2+")
+@pytest.mark.parametrize("cls", [TargetEncoderClassifier, TargetEncoderRegressor])
+def test_legacy_predictors_with_pandas_output(cls):
+    x = pd.DataFrame({"constant": [0] * 4, "signal": [0, 0, 1, 1]})
+    with config_context(transform_output="pandas"):
+        model = cls(used_features=1, alpha=0).fit(x, x["signal"])
+        np.testing.assert_array_equal(model.predict(x), x["signal"])
+        np.testing.assert_array_equal(model.selected_features_, [1])
+
+
+def test_one_step_regression_uses_the_learning_rate():
+    x = [[0], [0], [1], [1]]
+    y = [0, 0, 10, 10]
+    model = TargetEncodingRegressor(n_iter=1, alpha=0)
+    np.testing.assert_allclose(model.fit(x, y).predict([[0], [1]]), [2.5, 7.5])
+    model.set_params(learning_rate=1.0)
+    np.testing.assert_allclose(model.fit(x, y).predict([[0], [1]]), [0, 10])
 
 
 def test_missing_unknown_and_integer_boundaries():

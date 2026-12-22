@@ -166,7 +166,7 @@ The three output columns encode the city, the day type and their combination. An
 <details>
 <summary><strong>Automatic selection and sparse combinations</strong></summary>
 
-Use `interactions="pairwise"` for every pair or `"auto"` to search within each training fold. Automatic selection screens up to 24 features on at most 4,096 rows. It compares each pair with its stronger individual feature. Here *G* is the reduction in leave-one-out squared error relative to the global mean.
+Use `interactions="pairwise"` for every pair or `"auto"` to search within each training fold. Automatic selection ranks eligible features on at most 4,096 rows and tests pairs among the top 24. It compares each pair with its stronger individual feature. Here *G* is the reduction in leave-one-out squared error relative to the global mean.
 
 ```math
 \Delta_{a,b} = G_{a,b} - \max(0, G_a, G_b)
@@ -190,14 +190,16 @@ Regression averages the numeric response directly. Multiclass encoding averages 
 
 Two blue, one green and one red observation give the unsmoothed vector `[0.50, 0.25, 0.25]`. For unseen groups the vector is the fitted class distribution. The encoder exposes its fallback as `target_mean_`.
 
-String labels are inferred. For integer class codes, set `target_type="multiclass"`. Numeric targets containing only 0 and 1 use binary settings in automatic mode. Set `target_type="continuous"` to force regression settings.
+Automatic mode infers the target type from all training labels before splitting. It treats strings as class labels and numeric values limited to 0 and 1 as binary. Set `target_type="multiclass"` for integer class codes or `target_type="continuous"` to keep regression settings even when a training sample contains only zeros and ones.
 
 </details>
 
 <details>
 <summary><strong>Standalone models and right-censored outcomes</strong></summary>
 
-The classifier and regressor use group statistics directly. With `n_iter=1` they average the selected group estimates. By default, each step selects the features whose group estimates vary most across training rows. The selected columns stay fixed at prediction time.
+The classifier and regressor use group statistics directly. By default, each step selects the features whose group estimates vary most across training rows. The selected columns stay fixed at prediction time.
+
+With `n_iter=1`, the classifier averages the selected class probabilities. At its default learning rate, the regressor moves halfway from the training mean toward the average of its selected group estimates. Set `n_iter=1, learning_rate=1` to reach that average in a single step.
 
 ```python
 from target_encoding import TargetEncodingClassifier, TargetEncodingRegressor
@@ -269,7 +271,7 @@ Import `available_estimators` from `target_encoding.plugins` to list registered 
 
 ## Benchmarks
 
-We chose settings on 12 [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697e3fb412da11dc9488249f9e7bbc9-Abstract-Datasets_and_Benchmarks_Track.html) tasks and evaluated them on 30 separate [AutoML Benchmark](https://jmlr.org/papers/v25/22-0493.html) tasks. We used all ten official OpenML folds for each evaluation task.
+We used 12 [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697e3fb412da11dc9488249f9e7bbc9-Abstract-Datasets_and_Benchmarks_Track.html) tasks for development. We froze the settings after the first ten and checked them on the remaining two. We then evaluated the frozen settings on 30 separate [AutoML Benchmark](https://jmlr.org/papers/v25/22-0493.html) tasks using all ten official OpenML folds per task.
 
 **Encoder quality.** Each row summarizes ten tasks. We kept the previous binary defaults because the candidate did not improve median AUC.
 
@@ -295,7 +297,9 @@ The [repository](https://github.com/KirillTushin/target_encoding) includes the p
 
 ## Upgrading from 1.2
 
-Retrain existing models and regenerate training features. Use `TargetEncoder` for feature generation and `TargetEncodingClassifier` or `TargetEncodingRegressor` for prediction. The old `TargetEncoderClassifier` and `TargetEncoderRegressor` names remain available. Replace `transform_train` with `fit_transform` and `transform_test` with `transform`.
+Retrain existing models and regenerate training features. Use `TargetEncoder` for feature generation and `TargetEncodingClassifier` or `TargetEncodingRegressor` for prediction. The old `TargetEncoderClassifier` and `TargetEncoderRegressor` names remain available.
+
+For `TargetEncoder.fit`, rename the keyword arguments `dataset` and `target_array` to `X` and `y`. Positional calls still work. Replace `transform_train` with `fit_transform` and `transform_test` with `transform`.
 
 ---
 

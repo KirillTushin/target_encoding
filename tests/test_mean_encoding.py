@@ -45,6 +45,30 @@ def test_multiclass_prior_and_unseen_category_survive_refitting():
     assert enc.transform([["other"]])[0, 0] == 0.75
 
 
+@pytest.mark.parametrize("dtype, start", [("Int64", 2**56), ("UInt64", 2**63)])
+def test_nullable_integer_ids_keep_their_precision(dtype, start):
+    ids = np.array([start + i for i in range(4)], dtype=dtype.lower())
+    x = pd.DataFrame({"id": pd.array(ids, dtype=dtype)})
+    x.iloc[-1, 0] = pd.NA
+    encoder = TargetEncoder(alpha=0, split=2).fit(x.iloc[:3], [1, 2, 3])
+    np.testing.assert_array_equal(encoder.transform(x).ravel(), [1, 2, 3, 2])
+    # Each validation row has exactly one matching training row, including NA.
+    repeated = pd.concat([x, x], ignore_index=True)
+    target = [1, 2, 3, 7] * 2
+    np.testing.assert_array_equal(encoder.fit_transform(repeated, target).ravel(), target)
+    np.testing.assert_array_equal(encoder.transform(x.iloc[:3]).ravel(), [1, 2, 3])
+
+
+@pytest.mark.parametrize("binning", ["quantile", "uniform"])
+def test_nullable_integer_bins_agree_with_float_bins(binning):
+    x = pd.DataFrame({"n": pd.array([None, 0, 1, 2, 3, None, 6, 8], dtype="Int64")})
+    y = np.arange(len(x))
+    enc = TargetEncoder(alpha=0, binning=binning, max_bins=2)
+    reference = clone(enc).fit(x.astype(float), y)
+    enc.fit(x, y)
+    np.testing.assert_array_equal(enc.transform(x), reference.transform(x.astype(float)))
+
+
 def test_text_and_missing_do_not_collapse_to_one_category():
     enc = TargetEncoder(alpha=0)
     enc.fit([["nan"], ["known"], [np.nan]], [10, 20, 30])
