@@ -1,5 +1,7 @@
 # Contributing
 
+[Overview](README.md) · [Code map](#code-map) · [Documentation](#documentation) · [Distribution checks](#distribution-checks)
+
 Create a virtual environment and install the development and test extras from the checkout.
 
 ```sh
@@ -10,6 +12,19 @@ pre-commit run --all-files
 ```
 
 The optional hooks use the active environment's Ruff. Run `pre-commit install` if you want these checks on local commits. The [2.0 benchmark](experiments/v2/README.md) includes a pinned environment, a fixed protocol and an offline check of the results. The [original five-dataset benchmark](experiments/README.md) is archived separately.
+
+## Documentation
+
+The [repository README](README.md) contains the full worked example. The shorter [PyPI description](docs/pypi.md) uses absolute links. Keep their quick starts identical. Run the example tests with `python -m pytest -q tests/test_documentation.py`.
+
+To build a local guide with an interactive smoothing example and a browser for the archived scores, run these commands from the repository root.
+
+```sh
+python -m pip install -r docs/requirements.txt
+python docs/build.py
+```
+
+Open `dist/docs/index.html` in a browser. The guide works offline. The separate `dist/docs/pypi.html` previews the package description with live badges. The builder checks links between Markdown documents, resolves section anchors and reads the two published time budgets from the archived CSV.
 
 ## Code map
 

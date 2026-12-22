@@ -1,19 +1,22 @@
 # Target means and standalone estimators
 
+[Overview](../README.md) · [API](reference.md) · [Joint features](#joint-features) · [Regression](#a-regression-step) · [Classification](#classification) · [Survival](#right-censored-outcomes) · [Threads](#parallel-execution)
+
 ## What the encoder learns
 
 Start with the [nine visits in the worked example](../README.md#how-the-numbers-are-calculated). Let `T` be the rows available to fit a table. During cross-fitting, `T` excludes the rows being encoded. During inference it contains all training rows. Each category or numeric bin `c` stores a count and a sum during fitting.
 
 ```math
-\mu_T = \frac{1}{|T|}\sum_{i\in T}y_i,\qquad
-n_c = \sum_{i\in T}\mathbf{1}[x_i=c],\qquad
-s_c = \sum_{i\in T}\mathbf{1}[x_i=c]\,y_i
+\begin{array}{rl}
+\mu_T &= \displaystyle\frac{1}{|T|}\sum_{i\in T}y_i \\
+n_c &= \displaystyle\sum_{i\in T}\mathbf{1}[x_i=c] \\
+s_c &= \displaystyle\sum_{i\in T}\mathbf{1}[x_i=c]\,y_i
+\end{array}
 ```
 
-The raw group mean is the sum divided by the group count. Smoothing blends that estimate with the overall mean. For a nonempty group the weights sum to one.
+The raw group mean ȳ is the group sum divided by the count (`s_c / n_c`). Smoothing blends that estimate with the overall mean. For a nonempty group the weights sum to one.
 
 ```math
-\bar{y}_c=\frac{s_c}{n_c},\qquad
 E_T(c) = \frac{n_c}{n_c+\alpha}\bar{y}_c
 + \frac{\alpha}{n_c+\alpha}\mu_T
 ```
@@ -23,7 +26,7 @@ The count formula covers both observed and unseen categories. The explicit empty
 ```math
 E_T(c) =
 \begin{cases}
-\displaystyle\frac{s_c+\alpha\mu_T}{n_c+\alpha} & n_c>0,\\[6pt]
+\displaystyle\frac{s_c+\alpha\mu_T}{n_c+\alpha} & n_c>0,\\
 \mu_T & n_c=0.
 \end{cases}
 ```
@@ -37,17 +40,24 @@ E_T(c) =
 For a multiclass group, each class uses the same denominator. Write `p_k` for the training frequency of class `k` and `n_{c,k}` for its count in group `c`.
 
 ```math
-\widehat{p}_{c,k} = \frac{n_{c,k}+\alpha p_k}{n_c+\alpha},\qquad
-\sum_k\widehat{p}_{c,k}=1
+\widehat{p}_{c,k} = \frac{n_{c,k}+\alpha p_k}{n_c+\alpha}
 ```
 
 For an unseen group use the training frequencies directly. The probabilities sum to one because the class counts sum to the group count and the class frequencies sum to one. The order is feature first, then class. Missing inputs get their own group. Each cross-fitted block learns its own means, boundaries and optional pair selection. The fitted object retains only the full-training tables and their metadata.
+
+For another explanation of why training features need cross-fitting, see the [scikit-learn demonstration](https://scikit-learn.org/stable/auto_examples/preprocessing/plot_target_encoder_cross_val.html). Its encoder has a different API and smoothing rule.
 
 ## Joint features
 
 An interaction groups rows by the tuple of their individual codes. String categories and pandas categorical labels keep their identities. Continuous values follow the same numeric boundaries as the individual features. For example, with `interactions=[("city", "age")]`, people in Paris aged 21 and 23 share a group if their ages fall in the same interval. A new combination receives the prior even if each individual value appeared in training. Sparse, high-cardinality products store observed combinations and one fallback slot.
 
 `TargetEncoder.fit_transform` learns every boundary, group and mean again inside each fold. The joint columns follow the original ones in the requested order, with one value per class for multiclass targets. For the predictors, each group competes for the same `used_features` slots as individual columns. Each step uses its current bin resolution. The fitted `interactions_` tuple maps the extra feature positions back to input indices, starting at `n_features_in_`. Selection by spread can favor sparse groups. Check the effect on new rows before enabling a long list.
+
+| Training observation | What the pair learns |
+| --- | --- |
+| Paris, 21 and Paris, 23 | A shared estimate if both ages land in the same bin |
+| Paris, 46 | A separate estimate if the age bin differs |
+| Known city and known bin, unseen together | The training prior |
 
 ## Automatic pair selection
 
@@ -69,7 +79,16 @@ For `TargetEncoder.fit_transform`, screening and binning repeat independently in
 
 ## A regression step
 
-Suppose the mean price is 100. Two items in a group sold for 115 and 125. Their residuals are 15 and 25. With alpha 10 and global mean residual zero, the group adds (15 + 25) / (2 + 10) = 3.333. With one selected feature and learning rate 0.5 the next prediction is 101.667. The next step fits the remaining residuals.
+Suppose the overall training mean is 100. Two items in one group sold for 115 and 125. Use one selected feature, smoothing weight 10 and learning rate 0.5.
+
+| Step | Calculation | Result |
+| --- | --- | ---: |
+| Initial prediction | Mean across training rows | 100 |
+| Residual sum in this group | (115 − 100) + (125 − 100) | 40 |
+| Smoothed update | (40 + 10 × 0) / (2 + 10) | 3.333 |
+| Next prediction | 100 + 0.5 × 3.333 | **101.667** |
+
+The initial global mean residual is zero. Each subsequent step fits the remaining residuals.
 
 The default selection rule ranks features by the sum of count-weighted variances of the updates across outputs. At each step the top `used_features` estimates are averaged and multiplied by `learning_rate`. A tuple of bin counts cycles through resolutions. For example, `max_bins=(4, 8, 16)` repeats after three steps. Repeated resolutions reuse numeric partitions within a bounded training cache.
 
@@ -77,7 +96,12 @@ With `selection="validation"`, three shuffled partitions of the training rows es
 
 ## Classification
 
-The single-step rule averages smoothed probabilities. With multiple steps the initial scores are logarithms of class priors. For each class and row compute the indicator minus the current probability p, and curvature p × (1 − p). Smooth these quantities separately. Divide the group residual by the larger of the group curvature and 0.000001, then multiply by (K − 1) / K for K classes. Clip each correction to [−2, 2] before averaging. Apply softmax to obtain the next probabilities.
+The single-step rule averages smoothed probabilities. With multiple steps, start from the logarithm of each class prior.
+
+1. For each class, subtract the current probability *p* from its indicator. Compute the curvature *p* × (1 − *p*).
+2. Smooth residuals and curvatures separately within each group. Divide the residual estimate by the curvature estimate, using a minimum denominator of 0.000001.
+3. For *K* classes, multiply by (*K* − 1) / *K* and clip to [−2, 2]. Average the selected corrections, apply the learning rate and update the scores.
+4. Apply softmax to get the next probabilities.
 
 ## Right-censored outcomes
 
@@ -100,7 +124,8 @@ The residual rule fits observed minus expected events. The hazard rule fits the 
 
 Harrell's C counts comparable pairs where the observed earlier event has higher risk. A risk tie contributes half a point. At equal times an observed event precedes censoring and two events are incomparable. The implementation sweeps distinct times in reverse order and uses a tree of risk ranks to count pairs in O(n log n). No comparable pairs raises an error.
 
-### Optional risk aggregation
+<details>
+<summary><strong>Optional risk aggregation and limits</strong></summary>
 
 Use `selection="stable"` when an apparent effect might come from only a few rows. Each step draws three independent half-samples without replacement from the training set. It scores each feature by the smallest standard deviation of its corrections across the three samples. These subsamples change the ranking, while the correction tables use all training observations. Set an integer `random_state` for repeatable draws.
 
@@ -116,6 +141,8 @@ model = SurvivalRanker(
 model.fit(X, y)
 assert np.isfinite(model.predict(X)).all()
 ```
+
+</details>
 
 ## Parallel execution
 

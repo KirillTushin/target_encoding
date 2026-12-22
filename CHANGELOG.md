@@ -1,6 +1,10 @@
 # Release history
 
+[Overview](README.md) · [Migration](docs/migration.md) · [Evaluation](experiments/v2/README.md)
+
 ## 2.0.0
+
+The new release separates feature generation from prediction. Choose a [workflow](README.md#choose-a-workflow), then check the [defaults for your target](docs/reference.md#defaults-by-task).
 
 ### Upgrading from 1.2.0
 
@@ -25,6 +29,8 @@ Retrain existing models and regenerate training features after upgrading. The [m
 - Restored the [worked guide](README.md#how-the-numbers-are-calculated) in Markdown. Added [independent benchmarks](experiments/v2/README.md) with separate decisions for each task and estimator type, plus a [comparison with published AutoML scores](experiments/v2/AUTOML.md).
 
 ## 1.2.0
+
+This version fixed cross-fitting and made prediction independent of the order of surrounding rows.
 
 - Fixed early termination of training cross-fitting. Two-level splitting now maps inner rows back to their original positions. Invalid splits that omit or repeat held-out rows or overlap training and validation rows raise an error.
 - Fixed batch-dependent classification and regression. Both predictors store the training-time column ranking in `selected_features_`.

@@ -1,5 +1,7 @@
 # Estimator plugins
 
+[Overview](../README.md) · [Pipeline recipes](recipes.md#pipeline-extensions) · [Register a name](#register-a-reusable-name)
+
 The 2.0 pipeline factory accepts a scikit-learn estimator instance or a registered name. Pass `n_jobs` to set the cloned encoder’s thread limit. The final estimator keeps its own settings.
 
 ## Use an existing estimator
@@ -17,7 +19,15 @@ model = make_target_pipeline(
 model.set_params(encoder__alpha=10, estimator__max_depth=4)
 ```
 
-A call to `fit` creates out-of-fold training features. A call to `predict` uses the full training statistics. Pass the pipeline into the outer validation loop. With `include_input=True`, the encoder is nested under `features__encoded__encoder`. The classifier or regressor is always the `estimator` step. A downstream estimator must support numerical targets. The built-in binary examples use 0 and 1.
+Fit the whole pipeline inside the outer validation loop. The estimator learns from cross-fitted features. Predictions use full training statistics. Choose an estimator that accepts your target type.
+
+| What to tune | Example parameter |
+| --- | --- |
+| Encoder | `encoder__alpha` |
+| Encoder with `include_input=True` | `features__encoded__encoder__alpha` |
+| Random forest | `estimator__max_depth` |
+
+Use `include_input=True` only with numeric input. For a registered predictor, use the same `estimator__` prefix.
 
 ## Register a reusable name
 
@@ -49,4 +59,8 @@ print(available_estimators())
 model = make_target_pipeline("extra-trees")
 ```
 
-Discovery reads installed metadata. Selecting an external name imports the corresponding module and executes its factory. Use trusted packages. The built-in names `ridge` and `logistic` are reserved. Duplicate external names raise an error at selection time. Pass an estimator instance to resolve a conflict. The factory must return an unfitted, cloneable predictor with `fit`, `predict` and `get_params`.
+### Discovery and conflicts
+
+Discovery reads installed metadata. Selecting an external name imports the corresponding module and executes its factory. Use trusted packages.
+
+The built-in names `ridge` and `logistic` are reserved. Duplicate external names raise an error at selection time. Pass an estimator instance to resolve a conflict. The factory must return an unfitted, cloneable predictor with `fit`, `predict` and `get_params`.

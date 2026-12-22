@@ -1,0 +1,15 @@
+<section class="demo" aria-label="AMLB 2023Q2 results explorer">
+  <div class="kicker">AMLB 2023Q2 · 30 tasks · 10 folds per task</div>
+  <div class="filters">
+    <label>OpenML task<select id="dataset"></select></label>
+    <label>Local method<select id="method"><option value="standalone">Standalone TE</option><option value="pipeline">TE + linear model</option></select></label>
+    <label>AutoML budget<select id="budget"><option value="1h">1 hour</option><option value="4h">4 hours</option></select></label>
+  </div>
+  <p id="result" aria-live="polite"></p>
+  <div class="scroll"><table>
+    <thead><tr><th>Model</th><th id="metric"></th><th>Folds TE won</th><th>Tasks TE won</th></tr></thead>
+    <tbody id="ranking"></tbody>
+  </table></div>
+  <p class="note">Ranks use the mean score across ten folds. Task counts cover all 30 datasets for the selected method and budget. Only the archived AutoML runs change with the budget. Hardware and preprocessing differ.</p>
+  <a id="openml">View task on OpenML ↗</a>
+</section>

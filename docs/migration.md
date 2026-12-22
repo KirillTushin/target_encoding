@@ -1,6 +1,10 @@
 # Moving from 1.2.0
 
-Install the wheel in a separate environment. Record the original estimator parameters and training column order, then retrain. Serialized fitted models are specific to their training version. Keep 1.2.0 available to load existing artifacts until you have validated the replacement.
+[Overview](../README.md) · [Default settings](reference.md#defaults-by-task) · [Integrations](#optional-integrations) · [Offline installation](#offline-kaggle-notebooks)
+
+**Retrain saved models after upgrading.** Record the original parameters and training column order. Install the wheel in a separate environment and keep 1.2.0 available until you have validated the replacement.
+
+## Update your code
 
 | Old call | Recommended call |
 | --- | --- |
@@ -12,6 +16,8 @@ Install the wheel in a separate environment. Record the original estimator param
 | Use a predictor as a transformer | Use `TargetEncoder` as its own pipeline step |
 
 The historical classifier and regressor names remain importable as compatibility classes. The historical classifier requires labels 0 and 1. The new classifier returns the original labels and exposes their probability order in `classes_`. Its predictions are estimates. Check calibration on independent observations before using a probability threshold.
+
+## Reproduce the historical settings
 
 For an explicit one-step model, pass `alpha=10, max_bins=30, used_features=10, binning="uniform", n_iter=1, learning_rate=1.0`. The historical encoder configuration is `TargetEncoder(alpha=10, max_bins=30, split=(3, 3), binning="uniform", target_type="continuous")`. That split requires at least nine training rows. Use a smaller fold count when appropriate. For a shuffled split, pass a seeded `KFold` object.
 
@@ -31,6 +37,26 @@ The fitted `target_mean_` is the training mean for regression or the positive ra
 
 ## Optional integrations
 
-Use the `tables` extra for pandas and Polars. On scikit-learn versions supporting the format, call `set_output(transform="pandas")` or `set_output(transform="polars")`. The default output is a dense NumPy matrix. If a generated name duplicates another column, `get_feature_names_out()` appends a suffix such as `__2`. For PyTorch use `torch.as_tensor(features, dtype=torch.float32)`. For TensorFlow use `tf.convert_to_tensor(features, dtype=tf.float32)`. Compute training features inside each fold before passing them to a neural network.
+The default output is a dense NumPy array. Compute training features inside each fold before passing them to a neural network. Install the `tables` extra for DataFrame support and the `neural` extra for both tensor libraries.
 
-For an offline Kaggle notebook, build a wheel, attach it as a private dataset and install it with `%pip install --no-index --no-deps /kaggle/input/<dataset>/<wheel>.whl` when compatible NumPy, joblib and scikit-learn are already installed. Import the package normally and check `target_encoding.__version__`. Keep the library source out of the notebook.
+| Destination | Conversion |
+| --- | --- |
+| pandas | `encoder.set_output(transform="pandas")` |
+| Polars | `encoder.set_output(transform="polars")` |
+| PyTorch | `torch.as_tensor(features, dtype=torch.float32)` |
+| TensorFlow | `tf.convert_to_tensor(features, dtype=tf.float32)` |
+
+Use a scikit-learn version that supports the chosen output format. For generated names that clash, `get_feature_names_out()` appends a suffix such as `__2`.
+
+## Offline Kaggle notebooks
+
+Build a wheel and attach it as a private dataset. When compatible NumPy, joblib and scikit-learn are already installed, replace the path below with the attached wheel path.
+
+```ipython
+%pip install --no-index --no-deps /kaggle/input/<dataset>/<wheel>.whl
+
+import target_encoding
+print(target_encoding.__version__)
+```
+
+Keep the library source out of the notebook. Use the same imports as in the [quick start](../README.md#quick-start).

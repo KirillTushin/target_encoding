@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+type: software
+message: "If you use target-encoding in your research, please cite this software and report the version you used."
+title: "target-encoding"
+authors:
+  - family-names: Tushin
+    given-names: Kirill
+repository-code: "https://github.com/KirillTushin/target_encoding"
+url: "https://pypi.org/project/target-encoding/"
+license: MIT
+keywords:
+  - target encoding
+  - categorical features
+  - machine learning

@@ -1,6 +1,8 @@
-# How close is target encoding to published AutoML results?
+# Comparing TE with AutoML
 
-We compared the **standalone classifier and regressor** with four AutoML systems on the same 30 [OpenML tasks](tasks.json) and ten outer folds per task. The [AMLB 2023Q2 archive](https://github.com/PGijsbers/amlb-results/tree/43a87ff4c44f847f5c785ca1c8714c8e9ddfb7f0) contains results for both one-hour and four-hour budgets. These are historical versions. The comparison cannot establish current state-of-the-art performance.
+[Results](README.md) · [Task sources](README.md#benchmark-sources) · [Win counts](#how-often-did-te-win) · [Timings](#how-long-did-training-take-locally) · [Reproduction](#how-to-reproduce-the-comparison)
+
+We compared the **standalone classifier and regressor** with four AutoML systems on the same 30 [OpenML tasks](tasks.json) and ten outer folds per task. The [AMLB 2023Q2 archive](https://github.com/PGijsbers/amlb-results) contains results for both one-hour and four-hour budgets. These are historical versions. The comparison cannot establish current state-of-the-art performance.
 
 **Three tasks account for all the standalone wins** against these four systems. On the other 27 tasks, all four systems scored better at both budgets. The best of the four beat standalone TE on every task.
 
@@ -21,13 +23,15 @@ These four systems have complete coverage at both budgets using one main configu
 
 ## Which results stand out?
 
-These are all tasks where the standalone model beat at least one of the four systems. Each score is the mean over ten official folds. Bold marks the best score in each row among these five columns. The system budgets are one hour per fold.
+These are the three tasks where the standalone model beat at least one of the four systems. Each score is the mean over ten official folds. Bold marks the best score in each task column. The system budgets are one hour per fold.
 
-| OpenML task | Metric | Standalone TE | AutoGluon | H2O AutoML | auto-sklearn | FLAML |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [credit-g](https://www.openml.org/t/168757) | ROC AUC ↑ | 0.79157 | **0.79552** | 0.77886 | 0.77819 | 0.78776 |
-| [Mercedes-Benz](https://www.openml.org/t/233215) | RMSE ↓ | 8.3313 | 8.5790 | **8.2685** | 8.2992 | 8.2704 |
-| [OnlineNewsPopularity](https://www.openml.org/t/359941) | RMSE ↓ | 10,950.90 | 3,320,058.91 | 11,574.31 | 11,015.95 | **10,928.67** |
+| Model | [credit-g](https://www.openml.org/t/168757) AUC ↑ | [Mercedes-Benz](https://www.openml.org/t/233215) RMSE ↓ | [OnlineNews](https://www.openml.org/t/359941) RMSE ↓ |
+| --- | ---: | ---: | ---: |
+| Standalone TE | 0.79157 | 8.3313 | 10,950.90 |
+| AutoGluon | **0.79552** | 8.5790 | 3,320,058.91 |
+| H2O AutoML | 0.77886 | **8.2685** | 11,574.31 |
+| auto-sklearn | 0.77819 | 8.2992 | 11,015.95 |
+| FLAML | 0.78776 | 8.2704 | **10,928.67** |
 
 - **credit-g** has 1,000 rows. TE beat H2O on 6 folds, auto-sklearn on 9 and FLAML on 7. It beat AutoGluon on 4 folds and trailed by 0.00395 AUC on average. The archive's separate Random Forest reference reached 0.80076. The encoder plus logistic regression scored 0.76257.
 - **Mercedes-Benz** is the most consistent pairwise win. TE had lower RMSE than AutoGluon on all ten folds at both budgets. Its mean RMSE was 0.76% above the best of the four one-hour systems. The same test rows appear at both budgets, so this is one ten-fold comparison per budget.
@@ -47,15 +51,27 @@ For each task we took the best mean score among the four published systems at th
 
 We reran two of the highlighted tasks sequentially on an Apple M4 Pro with one thread per model. The same preprocessed matrices went to each estimator. We timed one fit and one prediction on the full test fold after a warm-up, varying model order per fold. Times are medians over ten folds in milliseconds. Prediction means `predict_proba` on credit-g and `predict` on Mercedes-Benz.
 
-| Fixed local model | credit-g AUC ↑ | Fit (ms) | Predict (ms) | Mercedes RMSE ↓ | Fit (ms) | Predict (ms) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Standalone TE | **0.79157** | **7.67** | 0.473 | 8.3313 | 226.3 | 1.218 |
-| CatBoost | 0.78695 | 40.95 | **0.159** | **8.2836** | 811.8 | **0.544** |
-| LightGBM | 0.77705 | 14.76 | 0.824 | 8.5506 | **58.7** | 2.584 |
-| Random Forest | 0.78662 | 38.36 | 1.623 | 8.5729 | 1,210.9 | 2.855 |
-| XGBoost | 0.77833 | 14.46 | 0.286 | 8.5533 | 139.5 | 0.874 |
+### credit-g
 
-TE trained fastest on every credit-g fold. CatBoost predicted fastest on median on both datasets. The [fixed configurations](control.py) include 100 boosting rounds for each booster and 64 trees for Random Forest. The archive uses a different Random Forest configuration. The local timing excludes shared preprocessing and loading. AutoML budgets are resource limits, so we do not divide them by local runtimes to claim speedups.
+| Fixed local model | AUC ↑ | Fit (ms) | Predict (ms) |
+| --- | ---: | ---: | ---: |
+| Standalone TE | **0.79157** | **7.67** | 0.473 |
+| CatBoost | 0.78695 | 40.95 | **0.159** |
+| LightGBM | 0.77705 | 14.76 | 0.824 |
+| Random Forest | 0.78662 | 38.36 | 1.623 |
+| XGBoost | 0.77833 | 14.46 | 0.286 |
+
+### Mercedes-Benz
+
+| Fixed local model | RMSE ↓ | Fit (ms) | Predict (ms) |
+| --- | ---: | ---: | ---: |
+| Standalone TE | 8.3313 | 226.3 | 1.218 |
+| CatBoost | **8.2836** | 811.8 | **0.544** |
+| LightGBM | 8.5506 | **58.7** | 2.584 |
+| Random Forest | 8.5729 | 1,210.9 | 2.855 |
+| XGBoost | 8.5533 | 139.5 | 0.874 |
+
+TE trained fastest on every credit-g fold. CatBoost had the lowest median prediction time on both datasets. The [fixed configurations](control.py) include 100 boosting rounds for each booster and 64 trees for Random Forest. The archive uses a different Random Forest configuration. The local timing excludes shared preprocessing and loading. AutoML budgets are resource limits, so we do not divide them by local runtimes to claim speedups.
 
 ## How to reproduce the comparison
 
@@ -67,7 +83,7 @@ The [release protocol](PROTOCOL.md) used 12 TabArena development tasks and 30 se
 
 We used training-only median imputation, ordinal category codes and removed selected ID columns as documented in [data.py](data.py). The archived systems used their own preprocessing, hardware and software. These differences prevent a controlled comparison of algorithms or compute costs. See the [AMLB paper](https://jmlr.org/papers/v25/22-0493.html) and the [benchmark team's caveats](https://openml.github.io/automlbenchmark/results.html).
 
-From the repository root, with NumPy and pandas installed, verify the full table without training. The script checks the download's SHA-256 digest before reading it.
+From the repository root, with NumPy and pandas installed, verify the full table without training. The script verifies the SHA-256 digest of `amlb_all.csv` from revision `43a87ff4` before reading it.
 
 ```sh
 mkdir -p experiments/runs/v2

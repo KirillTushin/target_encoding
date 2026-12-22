@@ -1,4 +1,8 @@
-# A five-dataset comparison
+# Five binary tasks · historical comparison
+
+[Current benchmarks](v2/README.md) · [Fold results](fold_scores.csv) · [Pipeline results](extension_scores.csv)
+
+This study uses the 1.x `TargetEncoderClassifier` and exploratory splits. For 2.0 default behavior, see the [estimator reference](../docs/reference.md).
 
 We tested whether learning separate weights for encoded columns helps over selecting ten columns and giving them equal weight. On these five binary tasks, the cross-fitted Ridge pipeline improved mean ROC AUC over the default classifier on every dataset. It beat Random Forest on two datasets. A tree ensemble led each task. On Wisconsin and Bank, Ridge on standardized inputs also beat Ridge on encoded inputs.
 
@@ -6,13 +10,16 @@ We tested whether learning separate weights for encoded columns helps over selec
 
 Each cell is mean validation ROC AUC over two repeats of five folds. The [fold-level results](fold_scores.csv) include elapsed fit and prediction time. Timing excludes shared input preparation, varies by machine and is only indicative.
 
-| Dataset | Rows | Default TE | Pooled TE | TE + Ridge | Ridge | Random Forest | CatBoost | LightGBM |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wisconsin | 569 | 0.9838 | 0.9849 | 0.9914 | 0.9937 | 0.9899 | 0.9937 | **0.9945** |
-| Spambase | 4,601 | 0.9032 | 0.9511 | 0.9764 | 0.9512 | 0.9871 | 0.9878 | **0.9884** |
-| Wine, red | 1,599 | 0.8025 | 0.8041 | 0.8184 | 0.8169 | **0.8935** | 0.8759 | 0.8644 |
-| Bank | 4,521 | 0.6983 | 0.7178 | 0.7123 | 0.7212 | 0.7317 | **0.7579** | 0.7384 |
-| Credit default | 30,000 | 0.7536 | 0.7552 | 0.7725 | 0.7170 | 0.7664 | **0.7852** | 0.7840 |
+| Model | Wisconsin | Spambase | Wine | Bank | Credit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rows | 569 | 4,601 | 1,599 | 4,521 | 30,000 |
+| Default TE | 0.9838 | 0.9032 | 0.8025 | 0.6983 | 0.7536 |
+| Pooled TE | 0.9849 | 0.9511 | 0.8041 | 0.7178 | 0.7552 |
+| TE + Ridge | 0.9914 | 0.9764 | 0.8184 | 0.7123 | 0.7725 |
+| Ridge | 0.9937 | 0.9512 | 0.8169 | 0.7212 | 0.7170 |
+| Random Forest | 0.9899 | 0.9871 | **0.8935** | 0.7317 | 0.7664 |
+| CatBoost | 0.9937 | 0.9878 | 0.8759 | **0.7579** | **0.7852** |
+| LightGBM | **0.9945** | **0.9884** | 0.8644 | 0.7384 | 0.7840 |
 
 The folds reuse observations. Small differences should be treated as descriptive. These are exploratory random row splits with fixed model settings. Duplicates may occur across folds. No tuning budget, independent test set, grouped split or chronological evaluation was used. The pooled and Ridge variants change several settings together, so gains cannot be attributed solely to the choice of weights.
 
@@ -42,7 +49,7 @@ The runner uses the built-in scikit-learn copy of Wisconsin and downloads the re
 - [Bank Marketing](https://archive.ics.uci.edu/dataset/222/bank+marketing) uses the small bank.csv sample and the subscription label. Call duration is excluded because it is unavailable before the call ends.
 - [Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) uses the next-month default indicator and excludes the identifier.
 
-## Pipeline experiments in the development branch
+## Pipeline experiments
 
 We kept the same 50 outer folds and the same feature preparation. The pipeline helper reproduced every original TE + Ridge AUC to within 1e-10. The next comparison tests three ways of retaining signal that a single smoothed mean can lose. We change the downstream model, vary bin resolution, or retain the numeric input alongside its encoded value. A scaled-only control separates the contribution of standardization.
 
