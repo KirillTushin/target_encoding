@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "target_encoding"
 dynamic = ["version"]
-description = "Cross-fitted target encoding and additive models for classification, regression and survival"
+description = "Cross-fitted target mean encoding for categorical features and numeric bins"
+keywords = ["target encoding", "mean encoding", "categorical features", "scikit-learn"]
 readme = "README.md"
 requires-python = ">=3.9"
 authors = [{ name = "Tushin Kirill" }]
@@ -14,6 +15,12 @@ license-files = ["LICENSE.md"]
 dependencies = ["numpy>=1.20", "scikit-learn>=1.0", "joblib>=1.0"]
 classifiers = [
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Operating System :: OS Independent",
@@ -36,6 +43,8 @@ neural = ["torch>=2", "tensorflow>=2.16"]
 
 [project.urls]
 Homepage = "https://github.com/KirillTushin/target_encoding"
+Documentation = "https://github.com/KirillTushin/target_encoding#quick-start"
+Changelog = "https://github.com/KirillTushin/target_encoding/blob/master/CHANGELOG.md"
 Issues = "https://github.com/KirillTushin/target_encoding/issues"
 Releases = "https://github.com/KirillTushin/target_encoding/releases"
 

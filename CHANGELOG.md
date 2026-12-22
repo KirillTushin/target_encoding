@@ -2,20 +2,27 @@
 
 ## 2.0.0
 
-- Added `n_jobs` to the encoder, prediction models and pipeline factory. Small tables share histogram calculations across columns. Large tables can use threads to process folds, columns, feature pairs and prediction batches.
+### Upgrading from 1.2.0
 
-- Added optional training-fold pair selection with `interactions="auto"`, a `max_interactions` limit and separate `interaction_alpha` smoothing.
-- Added optional joint categories and numeric bins through `interactions` on all four estimators. Integer labels in pandas categorical columns now retain their category identity.
-- Added optional subsample-based feature ranking, spread weighting, centering and configurable log-ratio clipping in `SurvivalRanker`.
-- Added `TargetEncodingClassifier` and `TargetEncodingRegressor` with additive updates, multiple bin resolutions and optional validation-based feature selection.
-- Added multiclass probability encoding, missing-value groups, mixed-table input and a specialized `target_encoding.survival.SurvivalRanker`.
-- Changed encoder defaults independently by target. Binary encoding and the one-step risk rule retain their baseline settings. See [migration instructions](docs/migration.md) and [the benchmark](experiments/v2/README.md).
-- Vectorized numeric lookups, reused training partitions and restricted inference to selected columns. Refit all previously saved estimators.
-- New prediction classes no longer inherit transformer methods. Use `X` and `y` keyword arguments and a separate encoder for feature generation.
-- Added `make_target_pipeline` for Ridge, logistic regression, estimator objects and optional installed plugins. Numeric inputs can travel alongside their cross-fitted encodings.
-- Preserved column names and added checks for reordered DataFrame columns and invalid fold indices.
-- Separated statistics, splitting, encoding and prediction while retaining the historical module paths.
-- Restored the worked example in Markdown and added five-dataset comparisons for the new pipeline options.
+Retrain existing models and regenerate training features after upgrading. The [migration guide](docs/migration.md) lists the historical settings and import paths.
+
+- Use `TargetEncoder` for feature generation. The new `TargetEncodingClassifier` and `TargetEncodingRegressor` expose predictor methods only. The previous `TargetEncoderClassifier` and `TargetEncoderRegressor` remain available for compatibility.
+- The encoder resolves defaults from the target. Binary encoding retains the historical settings. Regression and multiclass encoding use quantile bins and five folds when enough rows are available.
+- Use `fit(X, y)`, `fit_transform(X, y)` and `transform(X)`. The legacy `transform_train` and `transform_test` methods remain available. Only `split=()` explicitly requests in-sample encodings. An empty list raises an error.
+
+### Target encoding
+
+- Added multiclass probabilities, mixed-table input, separate groups for missing values and the fitted `target_mean_` fallback for unseen values.
+- Added optional joint categories and numeric bins with `interactions`. Automatic pair selection runs within each training fold and has separate controls for the number of pairs and their smoothing.
+- Preserved integer categories, rejected missing targets before text conversion and made generated feature names unique. Named inputs are checked for reordered columns.
+- Added `n_jobs`, batched histogram calculations, reusable numeric partitions and prediction on independent row blocks. The default follows joblib and usually uses one thread.
+
+### Models and integrations
+
+- Added iterative classification and regression with configurable bin resolutions and validation-based feature selection.
+- Added `target_encoding.survival.SurvivalRanker` for right-censored outcomes. It defaults to one residual step and offers optional hazard updates, subsample ranking, weighting and centering.
+- Added `make_target_pipeline` for Ridge, logistic regression, estimator objects and [plugins](docs/plugins.md). Optional raw numeric inputs can accompany the encoded features.
+- Restored the [worked guide](README.md#how-the-numbers-are-calculated) in Markdown. Added [independent benchmarks](experiments/v2/README.md) with separate decisions for each task and estimator type, plus a [comparison with published AutoML scores](experiments/v2/AUTOML.md).
 
 ## 1.2.0
 

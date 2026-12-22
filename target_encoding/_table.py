@@ -27,13 +27,39 @@ def validate_bins(alpha, max_bins, binning):
         raise ValueError("binning must be 'uniform' or 'quantile'.")
 
 
+def _preserve_text(values):
+    # NumPy otherwise turns a float NaN next to a string into the literal "nan".
+    if isinstance(values, (list, tuple)):
+        array = np.asarray(values)
+        if array.dtype.kind in "US":
+            return np.asarray(values, dtype=object)
+        return array
+    return values
+
+
+def _missing(values):
+    try:
+        from pandas import isna
+    except ImportError:
+        return np.fromiter((v is None or v != v for v in values), bool, len(values))
+    return isna(values)
+
+
 def target(y, n):
     if y is None:
         raise ValueError("This estimator requires y to be passed, but the target y is None.")
-    result = column_or_1d(y, warn=True)
+    result = column_or_1d(_preserve_text(y), warn=True)
     check_consistent_length(result, range(n))
     if result.dtype.kind == "c":
         raise ValueError("Complex data not supported")
+    if result.dtype.kind == "O":
+        invalid = _missing(result).any() or any(
+            isinstance(v, Real) and not np.isfinite(float(v)) for v in result
+        )
+    else:
+        invalid = result.dtype.kind in "fmM" and not np.isfinite(result).all()
+    if invalid:
+        raise ValueError("Input y contains missing or infinite values.")
     return result
 
 
@@ -55,14 +81,11 @@ def _array(x):
         raise ValueError("Complex data not supported")
     if a.dtype.kind == "f" and np.isinf(a).any():
         raise ValueError("Input X contains infinity.")
+    if a.dtype.kind in "mM":
+        # NaT is not equal to itself, so it cannot serve as a dictionary key.
+        a = np.asarray(list(a), dtype=object)
     if a.dtype.kind == "O":
-        # Nullable pandas strings and categories do not have a total ordering.
-        try:
-            from pandas import isna
-
-            missing = isna(a)
-        except ImportError:
-            missing = np.fromiter((v is None or v != v for v in a), bool, len(a))
+        missing = _missing(a)
         if missing.any():
             a = a.copy()
             a[missing] = None
@@ -82,11 +105,13 @@ def table(X, estimator=None):
     else:
         names = None
     if hasattr(X, "iloc") or hasattr(X, "get_columns"):
+        if len(X.shape) != 2:
+            raise ValueError("Expected 2D input. Pass a table with one or more columns.")
         if not X.shape[0] or not X.shape[1]:
             raise ValueError("X must contain samples and features.")
         raw = (X.iloc[:, i] for i in range(X.shape[1])) if hasattr(X, "iloc") else X.get_columns()
     else:
-        matrix = check_array(X, dtype=None, **{_FINITE: False})
+        matrix = check_array(_preserve_text(X), dtype=None, **{_FINITE: False})
         raw = matrix.T
     cols = tuple(_array(col) for col in raw)
     if estimator is not None:

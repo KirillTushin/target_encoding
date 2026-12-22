@@ -1,6 +1,6 @@
 # Estimator plugins
 
-This API is available in the development checkout. Install with `python -m pip install -e .` from the repository root.
+The 2.0 pipeline factory accepts a scikit-learn estimator instance or a registered name. Pass `n_jobs` to set the cloned encoder’s thread limit. The final estimator keeps its own settings.
 
 ## Use an existing estimator
 

@@ -1,12 +1,47 @@
-# How the standalone estimators learn
+# Target means and standalone estimators
 
-Each step fits a separate table of target statistics per input column. For a group of size n and a working target with training mean μ, the estimate is
+## What the encoder learns
 
-```text
-estimate = (sum of working targets in the group + alpha × μ) / (n + alpha)
+Start with the [nine visits in the worked example](../README.md#how-the-numbers-are-calculated). Let `T` be the rows available to fit a table. During cross-fitting, `T` excludes the rows being encoded. During inference it contains all training rows. Each category or numeric bin `c` stores a count and a sum during fitting.
+
+```math
+\mu_T = \frac{1}{|T|}\sum_{i\in T}y_i,\qquad
+n_c = \sum_{i\in T}\mathbf{1}[x_i=c],\qquad
+s_c = \sum_{i\in T}\mathbf{1}[x_i=c]\,y_i
 ```
 
-Empty groups receive μ, including when alpha is zero. Numeric boundaries, group counts and feature rankings use the training sample. The fitted model stores selected tables. It discards row assignments. At prediction, each row follows the saved boundaries independently of other rows.
+The raw group mean is the sum divided by the group count. Smoothing blends that estimate with the overall mean. For a nonempty group the weights sum to one.
+
+```math
+\bar{y}_c=\frac{s_c}{n_c},\qquad
+E_T(c) = \frac{n_c}{n_c+\alpha}\bar{y}_c
++ \frac{\alpha}{n_c+\alpha}\mu_T
+```
+
+The count formula covers both observed and unseen categories. The explicit empty-group rule also applies when smoothing is zero.
+
+```math
+E_T(c) =
+\begin{cases}
+\displaystyle\frac{s_c+\alpha\mu_T}{n_c+\alpha} & n_c>0,\\[6pt]
+\mu_T & n_c=0.
+\end{cases}
+```
+
+| Target | Value averaged for each row | Fitted fallback `target_mean_` |
+| --- | --- | --- |
+| Continuous | Numeric response | Overall mean |
+| Binary | Indicator of the second sorted label for explicit binary mode | Positive rate |
+| Multiclass | One indicator per class | Vector of class frequencies |
+
+For a multiclass group, each class uses the same denominator. Write `p_k` for the training frequency of class `k` and `n_{c,k}` for its count in group `c`.
+
+```math
+\widehat{p}_{c,k} = \frac{n_{c,k}+\alpha p_k}{n_c+\alpha},\qquad
+\sum_k\widehat{p}_{c,k}=1
+```
+
+For an unseen group use the training frequencies directly. The probabilities sum to one because the class counts sum to the group count and the class frequencies sum to one. The order is feature first, then class. Missing inputs get their own group. Each cross-fitted block learns its own means, boundaries and optional pair selection. The fitted object retains only the full-training tables and their metadata.
 
 ## Joint features
 
@@ -24,8 +59,8 @@ With `interactions="auto"`, the model screens pairs once per fit. It uses up to 
 
 For a centered target, cell size m, cell sum S, sample size n and smoothing a, the estimate excluding row i is
 
-```text
-(S − yᵢ × (1 + a / (n − 1))) / (m − 1 + a)
+```math
+\widehat{y}_{-i} = \frac{S-y_i\left(1+\frac{a}{n-1}\right)}{m-1+a}
 ```
 
 A singleton receives the leave-one-out prior. The implementation uses sums and sums of squares by group. The predictor uses numeric targets for regression, one-hot class indicators for classification, and initial martingale residuals for survival. This calculation holds the bin boundaries and working targets fixed. It is an inexpensive screening heuristic. The fitted `interaction_scores_` are in squared target units, and can be optimistic after ranking many pairs. Searching the top 24 columns may miss a pure interaction with weak marginal signal on wide inputs.

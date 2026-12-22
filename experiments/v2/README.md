@@ -30,6 +30,10 @@ The following table counts tasks where the standalone candidate beat the listed 
 
 Mean binary ROC AUC was 0.8261 for TE, 0.8515 for CatBoost, 0.8585 for LightGBM, 0.8463 for Random Forest and 0.8585 for XGBoost. The candidate beat all four on credit-g (AUC 0.79157, next best 0.78695) and OnlineNewsPopularity (RMSE 10950.90, next best 11004.60). The small margins do not establish superiority on new data. The six-step risk candidate beat the penalized Cox reference on four of six tasks.
 
+## Published AutoML results
+
+The [comparison with AMLB 2023Q2](AUTOML.md) matches the same 30 tasks by OpenML task ID, fold and metric. The standalone models beat at least one of AutoGluon, H2O AutoML, auto-sklearn and FLAML on credit-g, Mercedes-Benz and OnlineNewsPopularity. The strongest of these four systems beat standalone TE on each of the 30 tasks. The [full table](results/automl.csv) includes other configurations and both time budgets. We also [reran local timings](results/paired.csv) sequentially on credit-g and Mercedes-Benz. This retrospective comparison did not affect the frozen defaults.
+
 ## What was held out
 
 - **Development** used 12 [TabArena v0.1 tasks](https://arxiv.org/html/2506.16791v1) with the first official repeat of three folds. [Development results](results/development.csv) include six standalone choices and six encoders paired with three downstream estimators. Median per-task rank correlations of encoder settings were about 0.59 between the linear model and either Extra Trees or LightGBM. On splice the linear and Extra Trees ranking correlation was −0.35. We therefore checked all six configurations with each learner.

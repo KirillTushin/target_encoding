@@ -1,7 +1,5 @@
 """Cross-fitted target means and class probabilities."""
 
-from numbers import Integral
-
 import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.multiclass import check_classification_targets
@@ -11,8 +9,25 @@ from ._columns import BaseTargetEncoder
 from ._interactions import Partitions, column, resolve
 from ._parallel import Workers
 from ._selection import select, settings
-from ._splits import cv_splitter
+from ._splits import cv_splitter, resolve_split
 from ._table import TableTags, continuous, remember, table, target, validate_bins
+
+
+def _unique_names(names):
+    """Protect input names when a generated interaction or class label collides."""
+    reserved = set(names)
+    if len(reserved) == len(names):
+        return names.copy()
+    result = []
+    counts: dict[str, int] = {}
+    for name in names:
+        number = counts.get(name, 0) + 1
+        if number > 1:
+            while f"{name}__{number}" in reserved:
+                number += 1
+        counts[name] = number
+        result.append(name if number == 1 else f"{name}__{number}")
+    return np.asarray(result, dtype=object)
 
 
 class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
@@ -30,7 +45,8 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
     split also accepts a fold count, a splitter, or the legacy tuple of nested
     partitions. The empty tuple opts into in-sample encodings and can leak
     labels. Unseen categories use the training prior. Missing values form
-    a separate category.
+    a separate category. target_mean_ holds the full-training fallback,
+    a scalar for a single output or a vector in classes_ order for multiclass.
 
     interactions=None keeps individual columns. Use "pairwise" for all
     pairs or a sequence of groups of names or zero-based column indices
@@ -107,9 +123,7 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
         if binning == "auto":
             binning = "uniform" if binary else "quantile"
         validate_bins(alpha, bins, binning)
-        split = self.split
-        if isinstance(split, str) and split == "auto":
-            split = (3, 3) if binary and len(raw) >= 9 else min(5, len(raw))
+        split = resolve_split(self.split, binary, len(raw))
 
         auto, smoothing = settings(self, alpha)
         fixed = () if auto else resolve(self.interactions, len(cols), names)
@@ -136,12 +150,10 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
 
         result = None
         if training:
-            if isinstance(split, Integral) or hasattr(split, "split"):
-                split = (split,)
-            if not isinstance(split, (tuple, list)):
-                raise ValueError("split must be a fold count, splitter, or tuple.")
+            if split and len(raw) < 2:
+                raise ValueError("Cross-fitting requires at least two rows.")
             result = np.empty((len(raw), size * width))
-            folds = cv_splitter(np.arange(len(raw)), raw, tuple(split))
+            folds = cv_splitter(np.arange(len(raw)), raw, split)
 
             # For large tables avoid copying several full training folds concurrently.
             work = sum(len(a) for a, _ in folds) * len(cols) if len(raw) >= 4096 else 0
@@ -168,7 +180,9 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
             workers.map(encode_fold, folds, work=work)
         self._encodings, self.interactions_, self.interaction_scores_ = learn(cols, values, workers)
         self._rank_slots = slots if auto else 0
-        self._padding = np.tile(values.mean(axis=0), size - len(self._encodings))
+        prior = values.mean(axis=0)
+        self.target_mean_ = float(prior[0]) if width == 1 else prior
+        self._padding = np.tile(prior, size - len(self._encodings))
         remember(self, cols, names)
         self.alpha_ = alpha
         self.max_bins_ = bins
@@ -236,5 +250,5 @@ class TargetEncoder(TransformerMixin, TableTags, BaseEstimator):
             extra = [" & ".join(str(names[i]) for i in group) for group in self.interactions_]
             names = np.asarray([*names, *extra], dtype=object)
         if self.n_outputs_ > 1:
-            return np.array([f"{s}_{k}" for s in names for k in self.classes_], dtype=object)
-        return names.copy()
+            names = np.array([f"{s}_{k}" for s in names for k in self.classes_], dtype=object)
+        return _unique_names(names)

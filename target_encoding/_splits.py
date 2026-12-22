@@ -1,9 +1,25 @@
 """Partitions used to generate out-of-fold training features."""
 
+from numbers import Integral
 from typing import List, Tuple, Union
 
 import numpy as np
 from sklearn.model_selection import BaseCrossValidator, check_cv
+
+
+def resolve_split(split, binary, n):
+    """Normalize once so fit and fit_transform describe the same fold policy."""
+    if isinstance(split, str):
+        if split != "auto":
+            raise ValueError("The only supported string for split is 'auto'.")
+        return (3, 3) if binary and n >= 9 else (min(5, n),)
+    if isinstance(split, Integral) or hasattr(split, "split"):
+        return (split,)
+    if isinstance(split, list) and not split:
+        raise ValueError("Empty split list. Use split=() only for in-sample encodings.")
+    if not isinstance(split, (tuple, list)):
+        raise ValueError("split must be a fold count, splitter, or tuple.")
+    return tuple(split)
 
 
 def _checked_indices(values, size):
