@@ -7,7 +7,9 @@
 [![GitHub stars](https://img.shields.io/github/stars/KirillTushin/target_encoding?style=flat&logo=github&color=52677a)](https://github.com/KirillTushin/target_encoding)
 [![MIT license](https://img.shields.io/pypi/l/target-encoding)](https://github.com/KirillTushin/target_encoding/blob/master/LICENSE.md)
 
-**Replace each category with its average target.** A city becomes a purchase rate. A product becomes an average price. Each training row gets its value from other rows to keep its own label out of the calculation.
+**Turn categories, numeric bins and pairs of features into target means in a scikit-learn pipeline.** A city becomes a purchase rate. A product becomes an average price. During cross-fitting, each training row gets its features from other folds to keep its own label out of the calculation.
+
+**Try it in your browser** · [When two 50% averages hide a 90% purchase rate](https://kirilltushin.github.io/target_encoding/) · [Spot target leakage](https://kirilltushin.github.io/target_encoding/grouped.html) · [Compare 30 datasets](https://kirilltushin.github.io/target_encoding/benchmarks.html)
 
 [Quick start](#quick-start) · [The math](#how-target-encoding-works) · [Cross-fitting](#why-training-values-differ) · [Models](#using-the-encoder) · [Parameters](#parameters) · [Benchmarks](#benchmarks)
 
@@ -107,6 +109,8 @@ For **visit 1**, we use rows 4–9. Both Moscow visits in that subset were purch
 
 For a **new visit**, the fitted encoder uses all nine training rows. That gives Moscow **0.714** again. Calling `fit(X, y).transform(X)` on the training set bypasses cross-fitting and can leak labels.
 
+**What if several rows share one label?** Two items in the same order share a delivery outcome. If one item stays in training, the order ID can reveal the answer for its partner. [Switch between item and order splits](https://kirilltushin.github.io/target_encoding/grouped.html) or [run grouped cross-fitting in Colab](https://colab.research.google.com/github/KirillTushin/target_encoding/blob/master/examples/grouped.ipynb).
+
 <details>
 <summary><strong>How the binary default differs from the example</strong></summary>
 
@@ -162,6 +166,8 @@ print(features.shape)  # (9, 3)
 ```
 
 The three output columns encode the city, the day type and their combination. An unseen pair gets the training mean. For a DataFrame, use names such as `interactions=[("city", "age")]`. Set `interactions="auto"` to search for useful pairs.
+
+**Try a case where only the pair helps.** In a simulated store, the purchase rate is 50% in each region and 50% for each day type. On weekends it reaches 90% in the North and falls to 10% in the South. [Explore the four cells](https://kirilltushin.github.io/target_encoding/) or [run the experiment in Colab](https://colab.research.google.com/github/KirillTushin/target_encoding/blob/master/examples/pairs.ipynb) to see what happens when the pattern disappears.
 
 <details>
 <summary><strong>Automatic selection and sparse combinations</strong></summary>
@@ -293,7 +299,7 @@ We used 12 [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697
 
 Against [archived AMLB 2023Q2 results](https://github.com/PGijsbers/amlb-results), standalone TE beat at least one of AutoGluon, H2O AutoML, auto-sklearn and FLAML on **3 of 30 tasks**. The best of the four scored better on each task. Hardware and preprocessing differed across studies.
 
-The [repository](https://github.com/KirillTushin/target_encoding) includes the protocol, scores and reproduction commands under `experiments/v2/`.
+[Compare all 30 tasks fold by fold](https://kirilltushin.github.io/target_encoding/benchmarks.html) or see the [protocol, scores and reproduction commands](https://github.com/KirillTushin/target_encoding/blob/master/experiments/v2/RESULTS.md).
 
 ## Upgrading from 1.2
 
