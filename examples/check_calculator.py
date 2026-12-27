@@ -50,7 +50,14 @@ def calculate_in_node(cases):
     node = os.environ.get("NODE_BINARY", "node")
     runner = """
         const cases = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-        const results = cases.map(([counts, alpha]) => calculate(counts, alpha));
+        const results = cases.map(([counts, alpha]) => {
+            const values = calculate(counts, alpha);
+            return {
+                values,
+                features: values.map(row => row.map(featureText)),
+                percentages: values.map(row => percent(row[2]))
+            };
+        });
         process.stdout.write(JSON.stringify(results));
     """
     result = subprocess.run(
@@ -65,6 +72,16 @@ def calculate_in_node(cases):
 
 
 class CalculatorTests(unittest.TestCase):
+    def test_rounding(self):
+        # 1/32 and 3/32 are exact halfway cases. The ties go in opposite directions.
+        counts = ((1, 32), (3, 32), (1, 3), (2, 3))
+        output = calculate_in_node([(counts, 0)])[0]
+        self.assertEqual(
+            [row[2] for row in output["features"]],
+            ["0.0312", "0.0938", "0.3333", "0.6667"],
+        )
+        self.assertEqual(output["percentages"], ["3.12%", "9.38%", "33.33%", "66.67%"])
+
     def test_new_visits(self):
         self.assertEqual(__version__, "2.0.0")
         cases = list(itertools.product(datasets(), ALPHAS))
@@ -87,11 +104,18 @@ class CalculatorTests(unittest.TestCase):
                     encoder = TargetEncoder(**kwargs, target_type="continuous")
                     constant += 1
                 expected = encoder.fit(X, y).transform(PAIRS)
-                values = np.asarray(output)
+                values = np.asarray(output["values"])
                 self.assertEqual(values.shape, (4, 3))
                 self.assertIn(values.dtype.kind, "iuf")
                 self.assertTrue(np.all((values >= 0) & (values <= 1)))
                 np.testing.assert_allclose(values, expected, rtol=0, atol=1e-14)
+                rounded = expected.round(4)
+                self.assertEqual(
+                    output["features"], [[f"{x:.4f}" for x in row] for row in rounded]
+                )
+                self.assertEqual(
+                    output["percentages"], [f"{x:.2%}" for x in rounded[:, 2]]
+                )
                 max_error = max(max_error, float(np.max(np.abs(values - expected))))
         print(
             f"{len(cases) - constant} binary cases, {constant} single-class controls, "

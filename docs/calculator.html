@@ -9,6 +9,10 @@
 <meta property="og:title" content="Target encoding calculator for binary outcomes">
 <meta property="og:description" content="How much should you trust five purchases from five visits? Change the counts and compare smoothed rates for individual categories and their combinations.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://kirilltushin.github.io/target_encoding/calculator.html">
+<meta property="og:image" content="https://kirilltushin.github.io/target_encoding/calculator.png">
+<meta property="og:image:alt" content="Five sales in five visits. Smoothing with a weight of ten moves 100% toward the overall 43.53%, giving 62.35%.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#152d2a;--muted:#465f5c;--green:#006658;--mint:#d5f3e7;--light:#eff4f1;--rust:#a34018;--line:#cbd9d3;--paper:#f8f8f4}
@@ -145,6 +149,15 @@ footer{padding-bottom:32px}
 </main>
 <footer><span>Open source · <a href="https://github.com/KirillTushin/target_encoding/blob/master/docs/calculator.html">View source</a> · MIT</span><a href="https://github.com/KirillTushin/target_encoding">Star target-encoding on GitHub ↗</a></footer>
 <script id="math">
+// Match NumPy's round(4) on rates by rounding the scaled value to the nearest even integer at ties.
+function hundredthsOfPercent(rate) {
+  const scaled = rate * 10000;
+  const lower = Math.floor(scaled);
+  return scaled - lower === 0.5 ? lower + lower % 2 : Math.round(scaled);
+}
+const featureText = rate => (hundredthsOfPercent(rate) / 10000).toFixed(4);
+const percent = rate => (hundredthsOfPercent(rate) / 100).toFixed(2) + '%';
+
 function calculate(counts, alpha) {
   const sums = entries => entries.reduce(([s,n], [p,v]) => [s+p,n+v], [0,0]);
   const [successes, visits] = sums(counts);
@@ -165,7 +178,6 @@ const cells = Array.from(document.querySelectorAll('td'));
 const example = [[42,120],[5,5],[27,45],[0,0]];
 const visit = find('#visit');
 const alpha = find('#alpha');
-const percent = n => (n * 100).toFixed(2) + '%';
 const boxes = cells.map((cell,i) => {
   const name = visit.options[i].text;
   cell.innerHTML = '<div class="inputs"><input type="text" inputmode="numeric" maxlength="7"> / <input type="text" inputmode="numeric" maxlength="7"></div><output></output>';
@@ -202,7 +214,7 @@ function render() {
   find('#invalid').textContent = error;
   const features = error ? null : calculate(counts,a);
   cells.forEach((cell,i) => cell.querySelector('output').textContent = error ? '—' : percent(features[i][2]));
-  document.querySelectorAll('.data b').forEach((el,j) => el.textContent = error ? '—' : features[idx][j].toFixed(4));
+  document.querySelectorAll('.data b').forEach((el,j) => el.textContent = error ? '—' : featureText(features[idx][j]));
   if (error) {
     find('#estimate').textContent = '—';
     find('#explanation').textContent = 'Check the training counts to see the estimate.';

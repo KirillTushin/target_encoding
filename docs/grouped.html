@@ -10,6 +10,9 @@
 <meta property="og:title" content="Can an order number predict a delay?">
 <meta property="og:description" content="Switch the split and see how a perfect score disappears. A hands-on exercise in target leakage with target-encoding 2.0.0.">
 <meta property="og:type" content="article">
+<meta property="og:image" content="https://kirilltushin.github.io/target_encoding/grouped.png">
+<meta property="og:image:alt" content="Random labels. By item the ROC AUC is 0.877 for two folds and 0.980 for five. By order it is 0.500 for five folds.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#152d2a;--text:#465f5c;--blue:#152d2a;--green:#006658;--mint:#d5f3e7;--fire:#a34018;--peach:#ffdfc7;--line:#cbdad6;--paper:#f8f8f4;--gray:#eaf0ee}
@@ -172,6 +175,7 @@ pre code{font:inherit}
 </div>
 <p class="details">Overlap is the share of held-out items with a partner in training. Each row averages 20 runs at α = 1. The highest five-fold value rounds to 1.0000.</p>
 <p>With two items per order and five folds, about 80% of held-out items have a partner in training. A late item and an on-time item tie only if both order IDs are unseen. That happens about 4% of the time. The other 96% rank correctly, so ROC AUC reaches <strong>0.96 + 0.5 × 0.04 = 0.98</strong>.</p>
+<p><a href="https://www.kaggle.com/code/neibyr/target-encoding-leakage-with-random-labels">Run the experiment on Kaggle</a> to trace a single leaked label and test different numbers of items per order.</p>
 </section>
 <details id="recipe">
 <summary>Use grouped folds in target-encoding 2.0.0</summary>
