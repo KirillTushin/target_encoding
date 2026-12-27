@@ -138,7 +138,7 @@ footer{padding-bottom:32px}
 <nav aria-label="Project">
   <a class="brand" href="https://github.com/KirillTushin/target_encoding"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>target-encoding</a>
   <div class="links">
-    <a class="docs" href="https://github.com/KirillTushin/target_encoding#quick-start">Quick start</a>
+    <a class="docs" href="calculator.html">Calculator</a>
     <a class="pypi" href="https://pypi.org/project/target-encoding/2.0.0/">PyPI</a>
     <a class="cta" href="https://github.com/KirillTushin/target_encoding"><span aria-hidden="true">☆</span> Star on GitHub</a>
   </div>
@@ -217,7 +217,7 @@ test = encoder.transform(X_test)</code></pre></div>
 </section>
 <section class="explain">
   <div><h3>Where the numbers come from</h3><p>Each training row gets means from the other four folds. For a new visit, the encoder uses all 400 training rows. The cells show input features. Logistic regression then computes its own prediction.</p></div>
-  <div><h3>When the pair stops helping</h3><p>Try <b>Coin flips</b> to replace the test labels with random outcomes. The scores come from two recorded simulations with <a href="https://pypi.org/project/target-encoding/2.0.0/">target-encoding 2.0.0</a>. On real data, smooth rare pairs and check them on new observations.</p></div>
+  <div><h3>When the pair stops helping</h3><p>Try <b>Coin flips</b> to replace the test labels with random outcomes. The scores come from two recorded simulations with <a href="https://pypi.org/project/target-encoding/2.0.0/">target-encoding 2.0.0</a>. For sparse data, <a href="calculator.html">try smoothing your own counts</a>.</p></div>
 </section>
 <section class="more">
   <h2>Explore two more examples</h2>

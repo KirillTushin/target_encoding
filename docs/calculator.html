@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Target encoding calculator for binary outcomes · target-encoding</title>
+<meta name="description" content="Enter successes and totals in a 2×2 table. Compute smoothed target means for rows, columns and pairs, including unseen combinations. Runs in your browser.">
+<link rel="canonical" href="https://kirilltushin.github.io/target_encoding/calculator.html">
+<meta property="og:title" content="Target encoding calculator for binary outcomes">
+<meta property="og:description" content="How much should you trust five purchases from five visits? Change the counts and compare smoothed rates for individual categories and their combinations.">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152d2a;--muted:#465f5c;--green:#006658;--mint:#d5f3e7;--light:#eff4f1;--rust:#a34018;--line:#cbd9d3;--paper:#f8f8f4}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,nav,footer{margin:auto;width:min(92%,1060px)}
+nav,footer,.row,.switch,.barlabel,.links,.data{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+nav,footer,.row,.barlabel{justify-content:space-between}
+nav,footer{padding:21px 0;font-size:14px}
+nav{border-bottom:1px solid var(--line)}
+nav>a{font-weight:730;font-size:19px;color:var(--ink);text-decoration:none;letter-spacing:-.04em}
+a{color:var(--green);text-underline-offset:4px}
+.links{gap:17px}
+header{margin:35px 0 24px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(35px,4.6vw,53px);letter-spacing:-.05em;line-height:1.08}
+h2{font-size:22px;letter-spacing:-.035em;line-height:1.16}
+header p{max-width:48em;font-size:18px;margin-top:12px}
+p,small,footer,th{color:var(--muted)}
+.hint{font-size:14px;margin-top:9px}
+.work{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.grid{display:grid;grid-template-columns:1.07fr 1fr}
+form,section,aside{min-width:0;padding:24px}
+section{background:#fafcfb;border-left:1px solid var(--line)}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer;border:none}
+select{background:var(--light);padding:8px 11px;border-radius:8px;font-size:14px}
+button{color:var(--green);background:var(--light);font-weight:580;font-size:14px;padding:8px 12px;border-radius:7px}
+button:hover{background:var(--mint)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1971be;outline-offset:2px}
+table{width:100%;margin:12px 0 16px;border-spacing:6px;table-layout:fixed}
+th,td{text-align:center;padding:0}
+th{font-size:14px;font-weight:600}
+th:first-child{text-align:left;width:16%}
+td{padding:10px 6px;border-radius:10px;background:var(--light);border:1px solid var(--light)}
+td.active{border-color:var(--green);background:var(--mint)}
+.inputs{display:flex;align-items:center;justify-content:center;gap:5px}
+input[type=text]{min-width:0;width:46%;border-radius:5px;padding:7px 3px;text-align:center;border:1px solid #aec5bc;background:white;font-size:16px}
+input[aria-invalid=true]{border:2px solid var(--rust)}
+td output{display:block;color:var(--green);font-size:17px;font-weight:680;line-height:1.2;margin-top:8px}
+#invalid{color:var(--rust);font-size:14px;font-weight:550}
+.control{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
+#alpha{accent-color:var(--green);width:100%;margin:12px 0 3px}
+#amount{font-weight:700;color:var(--green)}
+.switch{gap:8px}
+.switch button{padding:5px 11px;font-size:13px}
+.kicker{font-size:12px;font-weight:660;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+#estimate{font-weight:710;font-size:46px;color:var(--green);letter-spacing:-.05em}
+#explanation{font-size:15px;min-height:3em}
+#bars{margin:16px 0}
+.barlabel{font-size:14px;line-height:1.2;margin:13px 0 6px}
+.track{background:#e8eeeb;height:9px;border-radius:5px;overflow:hidden}
+.track i{display:block;background:var(--green);height:100%;width:0}
+.track:nth-of-type(2) i{background:#9eafaa}
+.track:nth-of-type(4) i{background:#c66c37}
+.data{gap:6px;margin-top:10px}
+.data div{flex:1;background:white;border-radius:8px;border:1px solid var(--line);padding:9px 10px;overflow-wrap:anywhere;min-width:72px}
+.data b{display:block;font-size:21px;font-weight:620;letter-spacing:-.03em}
+.data div:last-child{background:var(--mint)}
+aside{border-top:1px solid var(--line)}
+aside p{margin:10px 0}
+pre{margin:12px 0 0;background:var(--ink);color:white;border-radius:10px;font:14px/1.65 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px}
+details{margin-top:15px}
+summary{cursor:pointer;font-weight:630;color:var(--green)}
+footer{padding-bottom:32px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}section{border-left:0;border-top:1px solid var(--line)}main,nav,footer{max-width:640px}}
+@media(max-width:560px){
+  form,section,aside{padding:15px}
+  nav{padding:14px 0}.links{gap:12px}
+  header{margin:24px 0 18px}header p{font-size:16px}
+  .row{gap:8px}h2{font-size:20px}table{border-spacing:3px;width:calc(100% + 6px);margin-left:-3px}
+  td{padding:8px 4px}th{font-size:12px}.inputs{gap:3px}
+  .inputs input[type=text]{padding:6px 1px}
+  .data div{padding:9px 6px}.data b{font-size:17px}
+  .switch{gap:5px}.switch button{padding:6px 9px}pre{font-size:12px}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Project">
+  <a href="./">target-encoding</a>
+  <div class="links"><a href="./">Feature pairs</a><a href="grouped.html">Group splits</a><a href="https://github.com/KirillTushin/target_encoding">GitHub</a></div>
+</nav>
+<main>
+<header>
+<h1>Target encoding calculator</h1>
+<p>Five purchases in five visits. Would you predict a sale on the sixth? Try different counts and see how smoothing changes what a model learns from a small group.</p>
+</header>
+<div class="work">
+<noscript>This calculator requires JavaScript. You can also use the <a href="https://github.com/KirillTushin/target_encoding#quick-start">Python example</a>.</noscript>
+<div class="grid">
+<form id="counts" autocomplete="off">
+  <div class="row"><h2>Training counts</h2><button type="button" id="resetExample">Reset example</button></div>
+  <p class="hint">Enter purchases / visits for each group. Use 0 / 0 for an unseen pair. The percentage below each cell includes smoothing.</p>
+  <table aria-label="Purchases and visits"><thead><tr><th></th><th scope="col">Weekday</th><th scope="col">Weekend</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">North</th><td></td><td></td></tr>
+    <tr><th scope="row">South</th><td></td><td></td></tr>
+  </tbody></table>
+  <p role="alert" id="invalid"></p>
+  <div class="control">
+    <div class="row"><label for="alpha"><b>Smoothing weight</b></label><output id="amount" for="alpha">α = 10</output></div>
+    <input type="range" min="0" max="200" value="10" step="1" id="alpha">
+    <div class="switch" aria-label="Smoothing presets"><button type="button">0</button><button type="button">1</button><button type="button">10</button><button type="button">50</button><button type="button">200</button></div>
+    <p class="hint">Think of α as extra visits at the overall purchase rate. With α = 0, observed pairs keep their raw rate.</p>
+  </div>
+</form>
+<section>
+  <div class="row"><h2>Next visit</h2><select id="visit" aria-label="Region and day type">
+    <option>North · weekday</option><option selected>North · weekend</option><option>South · weekday</option><option>South · weekend</option>
+  </select></div>
+  <div aria-live="polite">
+    <div id="estimate"></div>
+    <p id="explanation"></p>
+    <div id="bars"></div>
+    <div class="kicker">Encoded features</div>
+    <div class="data">
+      <div><small>Region</small><b></b></div><div><small>Day type</small><b></b></div><div><small>Pair</small><b></b></div>
+    </div>
+  </div>
+</section>
+</div>
+<aside>
+  <h2>How to read the result</h2>
+  <p>These are inputs for a new visit. The pair feature is <b>(purchases + α × overall rate) / (visits + α)</b>. For a pair with no visits, use the overall rate even when α is zero. Apply the same rule to the combined counts for each region and each day type.</p>
+  <details><summary>Reproduce the three features in Python</summary>
+  <p>Install <a href="https://pypi.org/project/target-encoding/2.0.0/">target-encoding 2.0.0</a>. This snippet expands counts into individual rows, so it is limited to 100,000 visits. The calculator itself works directly with totals.</p>
+  <p id="single" hidden>All outcomes are identical. Binary mode requires both classes, so the snippet uses continuous mode with the same smoothing weight to reproduce the means.</p>
+  <pre id="python"></pre>
+  <p>When preparing inputs for model training, use <code>fit_transform</code> on the actual rows with a split appropriate for your data. Counts alone cannot recover group or time boundaries. <a href="grouped.html">See why the split matters</a>.</p>
+  </details>
+  <p class="hint">All counts stay in this tab. The calculator sends no input data to a server. Reloading resets the example.</p>
+</aside>
+</div>
+</main>
+<footer><span>Open source · <a href="https://github.com/KirillTushin/target_encoding/blob/master/docs/calculator.html">View source</a> · MIT</span><a href="https://github.com/KirillTushin/target_encoding">Star target-encoding on GitHub ↗</a></footer>
+<script id="math">
+function calculate(counts, alpha) {
+  const sums = entries => entries.reduce(([s,n], [p,v]) => [s+p,n+v], [0,0]);
+  const [successes, visits] = sums(counts);
+  const overall = successes / visits;
+  function encode([p,v]) {
+    return v === 0 ? overall : (p + alpha * overall) / (v + alpha);
+  }
+  return counts.map((c,i) => {
+    const row = i < 2 ? counts.slice(0,2) : counts.slice(2);
+    const column = [counts[i%2], counts[2+i%2]];
+    return [encode(sums(row)), encode(sums(column)), encode(c)];
+  });
+}
+</script>
+<script>
+const find = selector => document.querySelector(selector);
+const cells = Array.from(document.querySelectorAll('td'));
+const example = [[42,120],[5,5],[27,45],[0,0]];
+const visit = find('#visit');
+const alpha = find('#alpha');
+const percent = n => (n * 100).toFixed(2) + '%';
+const boxes = cells.map((cell,i) => {
+  const name = visit.options[i].text;
+  cell.innerHTML = '<div class="inputs"><input type="text" inputmode="numeric" maxlength="7"> / <input type="text" inputmode="numeric" maxlength="7"></div><output></output>';
+  const fields = Array.from(cell.querySelectorAll('input'));
+  fields.forEach((f,j) => {
+    f.setAttribute('aria-label', name + (j ? ' · visits' : ' · purchases'));
+    f.defaultValue = String(example[i][j]);
+  });
+  return fields;
+});
+function bar(name, value) {
+  const width = value === null ? 0 : value * 100;
+  const label = value === null ? 'No data' : percent(value);
+  return '<div class="barlabel"><span>' + name + '</span><b>' + label + '</b></div><div class="track"><i style="width:' + width + '%"></i></div>';
+}
+function render() {
+  const idx = visit.selectedIndex;
+  const a = Number(alpha.value);
+  find('#amount').textContent = 'α = ' + a;
+  const counts = boxes.map(fields => fields.map(f => /^\d{1,7}$/.test(f.value) ? Number(f.value) : NaN));
+  let error = '';
+  counts.forEach(([p,v],i) => {
+    cells[i].classList.toggle('active',i === idx);
+    boxes[i][0].setAttribute('aria-invalid', String(!Number.isFinite(p) || p>v));
+    boxes[i][1].setAttribute('aria-invalid', String(!Number.isFinite(v)));
+    if (!Number.isFinite(p+v)) error = 'Use whole numbers from 0 to 9,999,999 in every box.';
+    else if (p>v) error = 'Purchases cannot exceed visits in any group.';
+  });
+  const total = counts.reduce((t,c) => t+c[1],0);
+  const successes = counts.reduce((t,c) => t+c[0],0);
+  const constant = successes === 0 || successes === total;
+  find('#single').hidden = Boolean(error || !total || !constant);
+  if (!error && !total) error = 'Enter at least one visit across the four groups.';
+  find('#invalid').textContent = error;
+  const features = error ? null : calculate(counts,a);
+  cells.forEach((cell,i) => cell.querySelector('output').textContent = error ? '—' : percent(features[i][2]));
+  document.querySelectorAll('.data b').forEach((el,j) => el.textContent = error ? '—' : features[idx][j].toFixed(4));
+  if (error) {
+    find('#estimate').textContent = '—';
+    find('#explanation').textContent = 'Check the training counts to see the estimate.';
+    find('#bars').replaceChildren();
+    find('#python').textContent = 'Enter valid counts first.';
+    return;
+  }
+  const [s,n] = counts[idx];
+  const overall = successes / total;
+  const pair = features[idx][2];
+  find('#estimate').textContent = percent(pair);
+  find('#explanation').textContent = n === 0 ? 'This pair has no visits. Its feature falls back to the overall rate.' :
+    'Purchases / visits = ' + s + ' / ' + n + '. The observed rate carries ' + percent(n/(n+a)) + ' of the weight.';
+  find('#bars').innerHTML = bar('Overall rate',overall) + bar('Observed pair',n ? s/n : null) + bar('Encoded pair',pair);
+  find('#python').textContent = total > 100000 ? 'Reduce the total to 100,000 visits or fewer to generate row-level Python code.' :
+`import numpy as np
+from target_encoding import TargetEncoder
+
+groups = np.array([
+    ["North", "weekday"], ["North", "weekend"],
+    ["South", "weekday"], ["South", "weekend"],
+])
+counts = ${JSON.stringify(counts)}
+X = np.repeat(groups, [n for s, n in counts], axis=0)
+y = np.concatenate([np.arange(n) < s for s, n in counts]).astype(int)
+encoder = TargetEncoder(alpha=${a}, interactions=[(0, 1)], target_type="${constant ? 'continuous' : 'binary'}")
+encoder.fit(X, y)
+print(encoder.transform(groups[[${idx}]])[0].round(4))`;
+}
+find('#counts').addEventListener('input',render);
+find('#counts').addEventListener('submit',e=>e.preventDefault());
+visit.addEventListener('change',render);
+find('#resetExample').onclick = () => {find('#counts').reset(); visit.selectedIndex = 1; render();};
+document.querySelectorAll('.switch button').forEach(b=>b.onclick=()=>{alpha.value=b.textContent;render();});
+render();
+</script>
+</body>
+</html>

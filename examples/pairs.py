@@ -8,6 +8,7 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
+
 from target_encoding import TargetEncoder
 
 # Give each region and day type a 50% purchase rate by construction.

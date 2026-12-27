@@ -47,7 +47,7 @@ print(future.ravel().round(3))  # [0.714 0.8   0.5   0.667]
 | Rome | 1 | 3 | 0.333 | **0.500** |
 | Tokyo | — | 0 | Unknown | **0.667** |
 
-New York has a perfect record, but only two visits. Smoothing pulls its estimate toward the overall purchase rate. Tokyo has no history, so it gets the overall rate directly.
+New York has a perfect record, but only two visits. Smoothing pulls its estimate toward the overall purchase rate. Tokyo has no history, so it gets the overall rate directly. [Try your own counts and smoothing weight](https://kirilltushin.github.io/target_encoding/calculator.html) in the browser and generate the matching Python code.
 
 ## How target encoding works
 
