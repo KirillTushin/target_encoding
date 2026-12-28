@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Почему номер заказа предсказывает задержку? · target-encoding</title>
+<meta name="description" content="Разделите данные по товарам и по заказам. Узнайте, как из-за утечки целевой переменной ROC AUC растёт с 0,50 до 1,00. Пример на Python с GroupKFold.">
+<link rel="canonical" href="https://kirilltushin.github.io/target_encoding/grouped-ru.html">
+<link rel="alternate" hreflang="en" href="https://kirilltushin.github.io/target_encoding/grouped.html">
+<link rel="alternate" hreflang="ru" href="https://kirilltushin.github.io/target_encoding/grouped-ru.html">
+<link rel="alternate" hreflang="zh-CN" href="https://kirilltushin.github.io/target_encoding/grouped-zh.html">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://kirilltushin.github.io/target_encoding/grouped-ru.html">
+<meta property="og:title" content="Почему номер заказа предсказывает задержку?">
+<meta property="og:description" content="Поменяйте способ разбиения данных и проследите, как ответ попадает в признаки. Интерактивный пример с target-encoding 2.0.0.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://kirilltushin.github.io/target_encoding/grouped-ru.png">
+<meta property="og:image:alt" content="Случайные метки. При разбиении по товарам ROC AUC равна 0,877 на двух фолдах и 0,980 на пяти. При разбиении по заказам на пяти фолдах получается 0,500.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152d2a;--text:#465f5c;--blue:#152d2a;--green:#006658;--mint:#d5f3e7;--fire:#a34018;--peach:#ffdfc7;--line:#cbdad6;--paper:#f8f8f4;--gray:#eaf0ee}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main,nav,footer{width:min(1060px,93%);margin:auto}
+nav,footer,.row,.switch,.label,.plot,.notes{display:flex;align-items:center}
+nav,footer,.row{justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:21px 0 16px;border-bottom:1px solid var(--line);font-size:14px}
+nav>a:first-child{font-size:18px;font-weight:700;letter-spacing:-.4px;color:var(--ink);text-decoration:none}
+a{color:var(--green);text-underline-offset:3px}
+nav div{display:flex;gap:16px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+header{margin:32px 0 25px}
+h1{font-size:clamp(34px,4.35vw,51px);line-height:1.04;letter-spacing:-.04em;font-weight:740}
+h2{font-size:23px;letter-spacing:-.025em;line-height:1.2}
+p,.hint,footer{color:var(--text)}
+header p{font-size:17px;margin-top:12px;max-width:820px}
+.experiment{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px #152d2a07}
+.controls,.below{padding:18px 22px}
+.controls{border-bottom:1px solid var(--line)}
+.label{font-size:14px;font-weight:600;gap:10px}
+button,select{border:0;font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ba5a24;outline-offset:3px}
+.switch{border-radius:9px;padding:3px;background:var(--gray);gap:3px;font-size:14px}
+.switch button,select{padding:9px 14px;border-radius:7px;font-weight:620;background:transparent}
+select{background:var(--gray);min-width:76px}
+.switch button:hover{background:#dbe4e9}
+.switch button[aria-pressed=true]{color:white;background:var(--blue)}
+.panel{display:grid;grid-template-columns:1.74fr 1fr}
+.case,.measure{min-width:0;padding:24px 22px}
+.measure{border-left:1px solid var(--line);background:#fafcfb}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:1.45px;font-weight:670;color:var(--text)}
+.hint,.details{font-size:14px;margin:6px 0}
+.matrix{margin:18px 0 12px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.parcel{padding:2px;display:grid;grid-template-rows:24px 42px 42px;gap:4px;background:none;border-radius:8px;outline:2px solid transparent;outline-offset:1px}
+.parcel:hover{background:var(--line)}
+.parcel[aria-pressed=true]{outline-color:var(--blue);background:#f0f4f6}
+.parcel:focus-visible{outline:3px solid #ba5a24;outline-offset:3px}
+.parcel b{font-size:13px;font-weight:560;color:var(--text)}
+.parcel span{display:grid;place-items:center;border-radius:5px;font-weight:660;font-size:17px}
+.hidden{background:var(--gray);color:#455f59}
+.known{background:var(--mint);color:var(--green)}
+.query{background:var(--blue);color:white}
+.leak{background:var(--peach);color:var(--fire);box-shadow:inset 0 0 0 1px var(--fire)}
+.notes{flex-wrap:wrap;gap:7px 16px;margin-top:16px;font-size:13px;color:var(--text)}
+.notes span{display:flex;align-items:center;gap:5px}
+.notes i{font-style:normal;text-align:center;border-radius:4px;width:22px;height:22px;font-weight:630;line-height:22px}
+h3{font-size:19px;letter-spacing:-.015em}
+.big{font-size:44px;line-height:1;letter-spacing:-1.6px;font-weight:650;margin:12px 0 6px}
+.formula,code,pre{font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.formula{color:var(--text);margin-bottom:14px}
+#reason{font-size:15px;min-height:4.5em}
+.measure h3{margin-top:5px}
+.below{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:21px}
+.below p{font-size:14px}
+strong{color:var(--ink)}
+.depot{color:var(--green)}
+.caution{color:var(--fire)}
+.trial{margin:32px 0 22px}
+.trial>p{margin-top:9px;max-width:880px}
+.chart{margin:19px 0 12px;display:grid;gap:7px}
+.plot{display:grid;grid-template-columns:98px 1fr 92px 110px;gap:13px;font-size:15px}
+.plot>b:last-child,.plot>span:last-child,.plot>b:nth-last-child(2){text-align:right}
+.track{height:15px;background:#dfe7ea;border-left:3px solid var(--green);border-radius:0 4px 4px 0}
+.track>div{height:100%;background:#bb5126;border-radius:0 3px 3px 0}
+.plot.head{font-size:13px;color:var(--text)}
+.plot.head>span:nth-child(2){display:flex;justify-content:space-between}
+details{border-block:1px solid var(--line);padding:16px 0}
+summary{font-size:17px;font-weight:630;cursor:pointer}
+details p{margin:12px 0}
+pre{margin:12px 0;background:#152d2a;color:#f4faf7;border-radius:10px;padding:18px;overflow:auto}
+footer{padding:18px 0 28px;font-size:14px}
+@media(max-width:850px){.panel{grid-template-columns:1fr}.measure{border-left:0;border-top:1px solid var(--line)}#reason{min-height:0}.big{font-size:38px}.parcel{grid-template-rows:22px 35px 35px}}
+@media(max-width:580px){.case,.controls,.measure,.below{padding:16px}.matrix{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 5px}.below{grid-template-columns:1fr;gap:12px}nav{gap:7px}nav>a:first-child{font-size:16px}nav div{gap:10px;font-size:13px}header{margin-top:24px}header p{font-size:16px}.plot{grid-template-columns:47px 1fr 74px 64px;gap:5px;font-size:13px}.plot.head{font-size:12px}.switch button,select{padding:7px 10px}.notes{gap:6px 10px;font-size:12px}pre{font-size:12px}.parcel{grid-template-rows:18px 28px 28px}}
+
+.frame{color:var(--green);font-size:12px;letter-spacing:.11em;font-weight:720;text-transform:uppercase;margin-bottom:12px}
+h1{text-wrap:balance;line-height:1.10}
+h1,h2,h3,summary{text-wrap:balance}
+.label{flex-wrap:wrap}
+.label strong{font-variant-numeric:tabular-nums}
+.formula,details p code{overflow-wrap:anywhere}
+.plot.head{line-height:1.25}
+.notes i{flex-shrink:0}
+.matrix{margin-top:14px}
+@media(max-width:580px){
+  h1{font-size:clamp(29px,7vw,34px)}
+  h2{font-size:21px}
+  .controls .label:first-child{width:100%;justify-content:space-between}
+  .controls .label:nth-child(2){gap:5px}
+  #weight{min-width:52px}
+  .plot{grid-template-columns:52px minmax(0,1fr) 65px 66px;gap:6px}
+  .plot.head>span:nth-child(2){flex-wrap:wrap;line-height:1.3}
+  .plot.head>span:nth-child(2)>span:nth-child(2){order:-1;width:100%;text-align:center}
+}
+@media(max-width:405px){
+  nav div{gap:7px 9px;font-size:12px}
+  .controls{gap:7px;padding-inline:12px}
+  .controls .label:not(:first-child){font-size:12px;gap:4px}
+  #weight{min-width:45px;padding-inline:6px}
+  .controls .label:first-child>span{display:none}
+  .controls .label:first-child .switch{width:100%}
+  .controls .label:first-child button{flex:1}
+  .label{font-size:13px}
+  .switch button{padding-inline:6px}
+  .plot{grid-template-columns:51px minmax(0,1fr) 57px 63px;gap:5px}
+  .measure .formula{font-size:13px}
+}
+nav div a,.resources a{font-weight:640}
+.resources{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;font-size:15px;margin-top:18px}
+.action{display:inline-flex;align-items:center;text-decoration:none;background:var(--green);color:white;padding:10px 15px;border-radius:8px}
+.action:hover{background:var(--ink)}
+.chart[hidden]{display:none}
+.chart .plot.head>:nth-last-child(-n+2){text-align:right}
+.chart .plot.head>span:nth-child(2){text-align:left}
+.plot>.track{height:14px}
+.notes i.leak{font-size:13px}
+details a{font-weight:600}
+pre{tab-size:4}
+pre code{font:inherit}
+@media(max-width:580px){
+  .resources{font-size:14px;gap:12px}
+  .label{font-size:13px;gap:8px}
+  .switch button{min-width:40px;min-height:37px}
+  .frame{font-size:11px}
+}
+</style>
+<noscript><style>.experiment,#count-control{display:none}</style></noscript>
+</head>
+<body>
+<nav aria-label="Примеры и библиотека">
+  <a href="./">target-encoding</a>
+  <div><a href="grouped.html" lang="en" hreflang="en">English</a><a href="grouped-zh.html" lang="zh-CN" hreflang="zh-CN">中文</a><a href="./">Пары признаков</a><a href="https://github.com/KirillTushin/target_encoding">GitHub</a><a href="https://pypi.org/project/target-encoding/2.0.0/">PyPI 2.0.0</a></div>
+</nav>
+<main>
+<header>
+<div class="frame">Утечка целевой переменной · Разбиение по группам</div>
+<h1>Почему номер заказа предсказывает задержку?</h1>
+<p>В таблице каждому товару отведена отдельная строка. Два товара из одного заказа доставляют вместе, и метка задержки у них общая. При разбиении по товарам один лишь номер заказа даёт <strong>ROC AUC 1,00</strong>. При разбиении по заказам оценка падает до <strong>0,50</strong>.</p>
+<div class="resources">
+  <a class="action" href="https://colab.research.google.com/github/KirillTushin/target_encoding/blob/master/examples/grouped.ipynb">Запустить в Colab ↗</a>
+  <a href="https://github.com/KirillTushin/target_encoding/blob/master/examples/grouped.ipynb">Открыть ноутбук</a>
+  <a href="#recipe">Код на Python ↓</a>
+</div>
+</header>
+<noscript><p>Для смены разбиения нужен JavaScript. Результаты эксперимента и код на Python ниже доступны и без него.</p></noscript>
+<section class="experiment" aria-label="Сравнение разбиений по товарам и по заказам">
+<div class="row controls">
+<div class="label"><span>Разбиение</span> <div role="group" aria-label="Как разделить данные" class="switch" id="policy"><button data-value="items" aria-pressed="true">По товарам</button><button data-value="orders" aria-pressed="false">По заказам</button></div></div>
+<label class="label">Сглаживание α <select id="weight"><option>1</option><option>5</option><option>20</option></select></label>
+<div class="label">ROC AUC <strong id="auc" aria-live="polite"></strong></div>
+</div>
+<div class="panel">
+<div class="case">
+<h2>Откуда берётся ответ?</h2>
+<p class="hint">Нажмите на номер заказа. Его первый товар отмечен знаком вопроса, второй расположен под ним. Выберите режим <strong>«По заказам»</strong>, чтобы исключить оба товара из обучения.</p>
+<p class="hint">Заменим номер заказа на сглаженную долю опозданий. Для её расчёта возьмём из обучающей выборки товары с тем же номером заказа.</p>
+<div class="matrix" id="matrix" role="group" aria-label="Выберите номер заказа"></div>
+<div class="notes"><span><i class="query">?</i>Выбранный товар</span><span><i class="hidden">–</i>На проверке</span><span><i class="known">0</i>Вовремя</span><span><i class="known">1</i>С опозданием</span><span id="legend"><i class="leak">1</i>Пара в обучении</span></div>
+</div>
+<div class="measure" aria-live="polite">
+<div class="kicker" id="metadata"></div>
+<h3>Оценка по номеру заказа</h3>
+<div id="number" class="big"></div>
+<div class="formula" id="formula"></div>
+<p id="reason"></p>
+<p class="hint">При сглаживании мы добавляем α условных товаров с той же долей задержек, что и во всей обучающей выборке.</p>
+</div>
+</div>
+<div class="below"><p id="effect"></p><p id="depot"></p></div>
+</section>
+<section class="trial" aria-labelledby="shuffle">
+<div class="row">
+<h2 id="shuffle">Поможет ли перемешивание строк?</h2>
+<div class="label" id="count-control">Число фолдов <div class="switch" id="count" role="group" aria-label="Число фолдов"><button data-value="2" aria-pressed="false">2</button><button data-value="5" aria-pressed="true">5</button></div></div>
+</div>
+<p>Из 1 000 вымышленных заказов случайно выберем 500 и отметим их как доставленные с опозданием. Перемешаем строки и разделим их на части — фолды. По очереди проверим каждый фолд, используя только закодированный номер заказа. При разбиении по заказам ROC AUC остаётся на уровне <strong class="depot">0,5000</strong>. Оранжевые полосы показывают, насколько выше оценка при разбиении по товарам.</p>
+<div id="chart" aria-live="polite">
+<div class="chart" id="folds-5" role="table" aria-label="ROC AUC на пяти фолдах">
+  <div class="plot head" role="row"><span role="columnheader" aria-label="Товаров в заказе">Товаров</span><span role="columnheader"><span>0,5</span><span>5 фолдов</span><span>1,0</span></span><span role="columnheader" aria-label="ROC AUC при разбиении по товарам">ROC AUC</span><span role="columnheader" aria-label="Доля проверочных строк с тем же заказом в обучении">Есть пара</span></div>
+  <div class="plot bar" role="row"><b role="cell">1</b><div role="cell" class="track"><div style="width:0.000000%"></div></div><b role="cell">0,5000</b><span role="cell">0,00%</span></div>
+  <div class="plot bar" role="row"><b role="cell">2</b><div role="cell" class="track"><div style="width:95.987453%"></div></div><b role="cell">0,9799</b><span role="cell">79,98%</span></div>
+  <div class="plot bar" role="row"><b role="cell">3</b><div role="cell" class="track"><div style="width:99.842634%"></div></div><b role="cell">0,9992</b><span role="cell">96,06%</span></div>
+  <div class="plot bar" role="row"><b role="cell">5</b><div role="cell" class="track"><div style="width:99.999900%"></div></div><b role="cell">1,0000</b><span role="cell">99,85%</span></div>
+</div>
+<div class="chart" id="folds-2" role="table" aria-label="ROC AUC на двух фолдах">
+  <div class="plot head" role="row"><span role="columnheader" aria-label="Товаров в заказе">Товаров</span><span role="columnheader"><span>0,5</span><span>2 фолда</span><span>1,0</span></span><span role="columnheader" aria-label="ROC AUC при разбиении по товарам">ROC AUC</span><span role="columnheader" aria-label="Доля проверочных строк с тем же заказом в обучении">Есть пара</span></div>
+  <div class="plot bar" role="row"><b role="cell">1</b><div role="cell" class="track"><div style="width:0.000000%"></div></div><b role="cell">0,5000</b><span role="cell">0,00%</span></div>
+  <div class="plot bar" role="row"><b role="cell">2</b><div role="cell" class="track"><div style="width:75.312054%"></div></div><b role="cell">0,8766</b><span role="cell">50,26%</span></div>
+  <div class="plot bar" role="row"><b role="cell">3</b><div role="cell" class="track"><div style="width:93.551034%"></div></div><b role="cell">0,9678</b><span role="cell">74,63%</span></div>
+  <div class="plot bar" role="row"><b role="cell">5</b><div role="cell" class="track"><div style="width:99.590773%"></div></div><b role="cell">0,9980</b><span role="cell">93,62%</span></div>
+</div>
+</div>
+<p class="details">«Есть пара» — доля товаров в проверочной выборке, для которых в обучении есть хотя бы один товар из того же заказа. В каждой строке приведены средние по 20 запускам при α = 1. Наибольшее значение для пяти фолдов после округления равно 1,0000.</p>
+<p>При двух товарах в заказе и пяти фолдах примерно у 80% проверочных товаров есть пара в обучении. Сравним товар с задержкой и товар, доставленный вовремя. Их оценки совпадут, только если оба номера заказа неизвестны. Вероятность этого около 4%. В остальных 96% случаев выше оценка у товара с задержкой. При расчёте ROC AUC совпадение оценок даёт полбалла, поэтому <strong>ROC AUC ≈ 0,96 + 0,5 × 0,04 = 0,98</strong>.</p>
+<p><a href="https://www.kaggle.com/code/neibyr/target-encoding-leakage-with-random-labels">В ноутбуке на Kaggle</a> можно проследить утечку одной метки и проверить, как влияет число товаров в заказе.</p>
+</section>
+<details id="recipe">
+<summary>Как разделить данные по группам в target-encoding 2.0.0</summary>
+<p>Установите библиотеку командой <code>python -m pip install target-encoding==2.0.0</code>. Номер заказа нужен для проверки утечки. Передадим его строкой, чтобы кодировщик различал все категории. В первых 12 строках по одному товару из каждого заказа, в следующих 12 — по второму.</p>
+<pre id="snippet" tabindex="0"><code>import numpy as np
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import GroupKFold, KFold, PredefinedSplit
+from target_encoding import TargetEncoder
+
+order = np.tile(np.arange(12), 2)
+depot = np.where(order &lt; 6, "North", "South")
+X = np.column_stack([depot, order.astype(str)])
+late = np.array([0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0])[order]
+
+# The grouped split assigns even and odd order IDs to different folds.
+for name, split in [("By item", 2), ("By order", PredefinedSplit(order % 2))]:
+    encoder = TargetEncoder(alpha=1, split=split, n_jobs=1)
+    train = encoder.fit_transform(X, late)
+    auc = roc_auc_score(late, train[:, 1])
+    print(name, round(auc, 3), np.unique(train[:, 1]))</code></pre>
+<p>Для прогноза по новым заказам используйте в модели только склад. Номера заказов понадобятся для разбиения. С помощью <code>GroupKFold</code> назначьте каждой строке фолд и передайте полученные номера фолдов в <code>PredefinedSplit</code>. У каждой строки должен быть указан номер заказа. Разных заказов должно быть не меньше, чем фолдов.</p>
+<pre id="group" tabindex="0"><code>def group_folds(groups, n_splits=5):
+    """Make a new split for the rows passed to each call to fit_transform."""
+    groups = np.asarray(groups)
+    fold = np.full(len(groups), -1)
+    for k, (_, held) in enumerate(GroupKFold(n_splits).split(groups, groups=groups)):
+        fold[held] = k
+    assert (fold &gt;= 0).all()
+    return PredefinedSplit(fold)
+
+
+encoder = TargetEncoder(alpha=1, split=group_folds(order, 2), n_jobs=1)
+training_depots = encoder.fit_transform(depot[:, None], late)
+future = encoder.transform([["North"], ["South"], ["West"]])
+print(future.ravel().round(3))</code></pre>
+<p>При каждом внешнем разбиении заново назначайте фолды для обучающих строк. Здесь все товары имеют одинаковый вес. Если нужен одинаковый вес заказов и признаки всех товаров внутри заказа совпадают, сначала оставьте по одной строке на заказ.</p>
+<p><a href="https://github.com/KirillTushin/target_encoding/blob/master/examples/grouped.ipynb">В полном ноутбуке</a> показаны внешнее разбиение, проверка на утечку и все 160 запусков.</p>
+</details>
+</main>
+<footer><span>Все данные вымышлены. Для расчётов использована библиотека <a href="https://github.com/KirillTushin/target_encoding">target-encoding</a> 2.0.0.</span><a href="./">Как работают пары признаков →</a></footer>
+<script>
+const data={"depot":["North","North","North","North","North","North","South","South","South","South","South","South","North","North","North","North","North","North","South","South","South","South","South","South"],"late":[0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1,0],"demo":{"1":{"items":{"fold":[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1],"oof":[[0.21428571428571427,0.25],[0.21428571428571427,0.25],[0.21428571428571427,0.25],[0.21428571428571427,0.25],[0.21428571428571427,0.25],[0.21428571428571427,0.75],[0.7857142857142857,0.75],[0.7857142857142857,0.75],[0.7857142857142857,0.75],[0.7857142857142857,0.75],[0.7857142857142857,0.75],[0.7857142857142857,0.25]],"new":[[0.19230769230769232,0.5],[0.8076923076923077,0.5]],"order_auc":1.0},"orders":{"fold":[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],"oof":[[0.35714285714285715,0.5],[0.07142857142857142,0.5],[0.35714285714285715,0.5],[0.07142857142857142,0.5],[0.35714285714285715,0.5],[0.07142857142857142,0.5],[0.6428571428571429,0.5],[0.9285714285714286,0.5],[0.6428571428571429,0.5],[0.9285714285714286,0.5],[0.6428571428571429,0.5],[0.9285714285714286,0.5]],"new":[[0.19230769230769232,0.5],[0.8076923076923077,0.5]],"order_auc":0.5}},"5":{"items":{"fold":[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1],"oof":[[0.3181818181818182,0.4166666666666667],[0.3181818181818182,0.4166666666666667],[0.3181818181818182,0.4166666666666667],[0.3181818181818182,0.4166666666666667],[0.3181818181818182,0.4166666666666667],[0.3181818181818182,0.5833333333333334],[0.6818181818181818,0.5833333333333334],[0.6818181818181818,0.5833333333333334],[0.6818181818181818,0.5833333333333334],[0.6818181818181818,0.5833333333333334],[0.6818181818181818,0.5833333333333334],[0.6818181818181818,0.4166666666666667]],"new":[[0.2647058823529412,0.5],[0.7352941176470589,0.5]],"order_auc":1.0},"orders":{"fold":[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],"oof":[[0.4090909090909091,0.5],[0.22727272727272727,0.5],[0.4090909090909091,0.5],[0.22727272727272727,0.5],[0.4090909090909091,0.5],[0.22727272727272727,0.5],[0.5909090909090909,0.5],[0.7727272727272727,0.5],[0.5909090909090909,0.5],[0.7727272727272727,0.5],[0.5909090909090909,0.5],[0.7727272727272727,0.5]],"new":[[0.2647058823529412,0.5],[0.7352941176470589,0.5]],"order_auc":0.5}},"20":{"items":{"fold":[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1],"oof":[[0.4230769230769231,0.47619047619047616],[0.4230769230769231,0.47619047619047616],[0.4230769230769231,0.47619047619047616],[0.4230769230769231,0.47619047619047616],[0.4230769230769231,0.47619047619047616],[0.4230769230769231,0.5238095238095238],[0.5769230769230769,0.5238095238095238],[0.5769230769230769,0.5238095238095238],[0.5769230769230769,0.5238095238095238],[0.5769230769230769,0.5238095238095238],[0.5769230769230769,0.5238095238095238],[0.5769230769230769,0.47619047619047616]],"new":[[0.375,0.5],[0.625,0.5]],"order_auc":1.0},"orders":{"fold":[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],"oof":[[0.46153846153846156,0.5],[0.38461538461538464,0.5],[0.46153846153846156,0.5],[0.38461538461538464,0.5],[0.46153846153846156,0.5],[0.38461538461538464,0.5],[0.5384615384615384,0.5],[0.6153846153846154,0.5],[0.5384615384615384,0.5],[0.6153846153846154,0.5],[0.5384615384615384,0.5],[0.6153846153846154,0.5]],"new":[[0.375,0.5],[0.625,0.5]],"order_auc":0.5}}}};
+const el=id=>document.getElementById(id);
+let policy='items',order=5,count=5;
+const pad=i=>String(i).padStart(2,'0');
+const fmt=(x,digits=3)=>x.toFixed(digits).replace('.',',');
+const depotName={North:'Север',South:'Юг'};
+function choose(name,key){
+  const block=el(name);
+  for(const node of block.children) node.setAttribute('aria-pressed',String(node.dataset.value===String(key)));
+}
+for(let i=0;i<12;i++){
+  const column=document.createElement('button');
+  column.className='parcel';
+  column.innerHTML='<b>'+pad(i)+'</b><span></span><span></span>';
+  column.onclick=()=>{order=i;render()};
+  el('matrix').append(column);
+}
+function render(){
+  const w=Number(el('weight').value);
+  const a=data.demo[w][policy], leaked=policy==='items';
+  const label=data.late[order], depot=data.depot[order];
+  choose('policy',policy);
+  Array.from(el('matrix').children).forEach((col,i)=>{
+    const selected=i===order;
+    col.setAttribute('aria-pressed',String(selected));
+    const descriptions=[];
+    col.querySelectorAll('span').forEach((node,j)=>{
+      const row=i+12*j,hidden=a.fold[row]===a.fold[order];
+      node.className=hidden?(row===order?'query':'hidden'):(selected?'leak':'known');
+      node.textContent=hidden?(row===order?'?':'–'):data.late[row];
+      descriptions.push((j?'второй товар':'первый товар')+' — '+(hidden?'на проверке':('в обучении, '+(data.late[row]?'с опозданием':'вовремя'))));
+    });
+    col.setAttribute('aria-label','Заказ '+pad(i)+', '+descriptions.join(', '));
+  });
+  el('auc').textContent=fmt(a.order_auc,2);
+  el('auc').className=leaked?'caution':'depot';
+  el('legend').style.display=leaked?'flex':'none';
+  el('legend').querySelector('i').textContent=label;
+  el('metadata').textContent='Заказ '+pad(order)+' · Склад «'+depotName[depot]+'»';
+  el('number').textContent=fmt(a.oof[order][1]);
+  el('number').className='big '+(leaked?'caution':'depot');
+  el('formula').textContent='('+(leaked?label:0)+' + '+w+' × 0,5) / ('+(leaked?1:0)+' + '+w+')';
+  el('reason').textContent=leaked?'Второй товар доставили '+(label?'с опозданием':'вовремя')+'. Из-за его метки оценка для первого товара '+(label?'выше':'ниже')+' средней доли задержек в обучении (0,5).':'Оба товара остались в проверочной выборке. Такого номера в обучении нет, поэтому берём среднюю долю задержек (0,5).';
+  el('effect').innerHTML=leaked?'<strong class="caution">Каждый заказ попадает в обе выборки.</strong> Чем больше α, тем ближе оценки к 0,5. Но у всех заказов с задержкой они по-прежнему выше, чем у доставленных вовремя.':'<strong class="depot">Каждый заказ целиком в одном фолде.</strong> В этом примере в каждом фолде опоздала ровно половина заказов. У всех номеров одинаковая оценка.';
+  el('depot').innerHTML='<strong>Склад остаётся полезным признаком.</strong> Для выбранного товара оценка по складу равна '+fmt(a.oof[order][0])+'. Для нового заказа со склада «'+depotName[depot]+'» кодировщик учтёт все 24 строки и получит '+fmt(a.new[order<6?0:1][0])+'.';
+}
+function chart(){
+  choose('count',count);
+  for(const n of [2,5]) el('folds-'+n).hidden=n!==count;
+}
+for(const btn of el('policy').children)btn.onclick=()=>{policy=btn.dataset.value;render()};
+for(const btn of el('count').children)btn.onclick=()=>{count=Number(btn.dataset.value);chart()};
+el('weight').onchange=render;
+function revealRecipe(){
+  if(location.hash==='#recipe') el('recipe').open=true;
+}
+window.addEventListener('hashchange',revealRecipe);
+document.querySelector('a[href="#recipe"]').onclick=()=>{el('recipe').open=true};
+revealRecipe();
+render();
+chart();
+</script>
+</body>
+</html>
