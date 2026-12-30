@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a label change its own feature? · target-encoding</title>
+<meta name="description" content="Flip one of 12 labels, compare cross-fitting with an in-sample lookup and rerun 24 checks in Python in your browser.">
+<link rel="canonical" href="https://kirilltushin.github.io/target_encoding/flip.html">
+<meta property="og:title" content="Can a label change its own feature?">
+<meta property="og:description" content="Change one delivery outcome and trace the effect on twelve feature values. Run the same test locally in Pyodide.">
+<meta property="og:image" content="https://kirilltushin.github.io/target_encoding/flip.png">
+<meta property="og:image:alt" content="The selected shipment has the same cross-fitted feature when its label changes, but a different in-sample rate.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152d2a;--sub:#435d59;--line:#c8d8d1;--teal:#006658;--rust:#963609;--peach:#ffdfc7;--mint:#d5f3e7}
+body{margin:0;background:#f8f8f4;color:var(--ink);font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--teal);text-underline-offset:3px;font-weight:650}
+main,nav,footer{width:min(94%,1010px);margin:auto}
+nav,footer,.line,.actions,.controls,.smoothing{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav,footer,.line,.controls{justify-content:space-between}
+nav,footer{padding:18px 0;font-size:14px}
+nav{border-bottom:1px solid var(--line)}
+.brand{color:var(--ink);font-size:17px;font-weight:800;text-decoration:none}
+.actions{gap:20px}
+h1,h2,p{margin:0}
+header{margin:30px 0 23px}
+h1{font-size:clamp(31px,4.7vw,52px);line-height:1.04;letter-spacing:-.043em;font-weight:790}
+h1 span{color:var(--teal)}
+p{color:var(--sub)}
+header p{max-width:790px;margin-top:12px;font-size:17px}
+.panel{padding:22px 24px;border:1px solid var(--line);border-radius:18px;background:white}
+button{color:inherit;font:inherit;cursor:pointer;background:white;border:1px solid var(--line);border-radius:8px;touch-action:manipulation}
+button:hover{border-color:var(--teal)}
+button:focus-visible,a:focus-visible{outline:3px solid #0967bd;outline-offset:3px}
+h2{font-size:19px;letter-spacing:-.024em}
+.smoothing{font-size:14px;gap:5px}
+.smoothing span{margin-right:5px}
+.smoothing button{min-width:50px;padding:7px 12px;font-weight:700}
+button[aria-pressed=true],#run{color:#fff;background:var(--teal);border-color:var(--teal)}
+.folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0 20px}
+.group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.label{grid-column:span 4;color:var(--sub);font-weight:680;letter-spacing:.075em;font-size:11px;text-transform:uppercase;margin-bottom:1px}
+.sample{padding:8px 0;font-size:14px;font-weight:700;background:#f8faf8}
+.sample small{display:block;font-size:12px;font-weight:500}
+.notice{font-size:15px;line-height:1.5;padding:11px 14px;background:#eff5f1;color:var(--ink);border-radius:9px}
+.both{display:grid;grid-template-columns:1fr 1fr;gap:38px;margin-top:20px}
+.rate{font-weight:760;font-size:clamp(24px,3vw,33px);letter-spacing:-.035em;margin:4px 0}
+#cross .rate{color:var(--teal)}
+#full .rate{color:var(--rust)}
+.trace{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding-top:10px}
+.trace span{text-align:center;border-radius:4px;font-size:13px;font-weight:650;background:#eff2ef;padding:7px 0}
+.trace .hit{color:var(--rust);background:var(--peach)}
+#cross .hit{color:var(--teal);background:var(--mint)}
+.trace .current{outline:2px solid currentColor;outline-offset:1px}
+.result p,.caption{font-size:14px}
+.caption{margin-top:13px}
+#reason{margin-top:15px;padding-top:14px;border-top:1px solid var(--line)}
+.verify{display:grid;grid-template-columns:1fr auto;gap:14px 28px;background:#e6f3eb;border-radius:16px;padding:20px 24px;margin-top:18px}
+.verify p{font-size:14px;margin-top:6px;max-width:680px}
+#run{font-weight:700;padding:12px 19px;align-self:center}
+#run:disabled{opacity:.72;cursor:default}
+#status{grid-column:1/-1;font-weight:650;font-size:14px;overflow-wrap:anywhere}
+#status:empty{display:none}
+footer{padding-bottom:30px}
+@media(min-width:721px) and (max-width:980px),(max-width:480px){
+.trace b{display:block;height:16px;line-height:16px}
+}
+@media(max-width:720px){
+main,nav,footer{width:93%}
+nav .actions{gap:14px}
+header{margin:22px 0 18px}
+header p{font-size:15px}
+.panel,.verify{padding:16px}
+.both,.verify{grid-template-columns:1fr;gap:16px}
+.folds{grid-template-columns:1fr;gap:8px;margin-bottom:13px}
+.group{grid-template-columns:50px repeat(4,minmax(0,1fr));align-items:center}
+.label{grid-column:auto;letter-spacing:.02em}
+.sample{padding:5px 0;min-height:44px}
+.sample small{font-size:11px}
+.trace{gap:3px}
+.trace span{font-size:12px}
+h2{font-size:17px}
+footer{font-size:13px}
+}
+@media(max-width:410px){.brand{font-size:15px}nav .actions a:first-child{display:none}.group{gap:3px;grid-template-columns:42px repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<nav aria-label="Project"><a href="./" class="brand">target-encoding</a><div class="actions"><a href="calculator.html">Calculator</a><a href="https://github.com/KirillTushin/target_encoding">GitHub ↗</a></div></nav>
+<main>
+<header>
+<h1>Can a label change <span>its own feature?</span></h1>
+<p>Each shipment gets a feature equal to its route’s estimated late rate. Change one outcome and see which rows learn about it. All 12 shipments are fictional.</p>
+</header>
+<noscript>This experiment needs JavaScript. You can also <a href="flip.py">download the Python script</a>.</noscript>
+<section class="panel" aria-labelledby="pick">
+<div class="controls">
+<h2 id="pick">Choose one shipment to flip</h2>
+<div class="smoothing" role="group" aria-label="Smoothing weight"><span>Smoothing α</span><button type="button" aria-pressed="true" data-a="0">0</button><button type="button" aria-pressed="false" data-a="4">4</button></div>
+</div>
+<div class="folds" id="choices"></div>
+<div aria-live="polite" aria-atomic="true">
+<p class="notice" id="change"></p>
+<div class="both">
+<div class="result" id="cross"><h2>Cross-fitted</h2><div class="rate"></div><p></p><div class="trace"></div></div>
+<div class="result" id="full"><h2>In-sample lookup</h2><div class="rate"></div><p></p><div class="trace"></div></div>
+</div>
+</div>
+<p class="caption">Numbers are shipment IDs. The outline marks your selection. An arrow shows which way a rate moved.</p>
+<p id="reason"></p>
+</section>
+<section class="verify" aria-labelledby="runtime">
+<div><h2 id="runtime">Check all 24 cases in Python</h2>
+<p>The preview uses saved Python results. Run the <a href="flip.py" download>same script</a> in a Web Worker and compare every value. The first run downloads Pyodide and scientific packages from jsDelivr and PyPI, tens of MB. Your choices stay in the browser.</p></div>
+<button type="button" id="run">Run with Pyodide</button>
+<div id="status" role="status"></div>
+</section>
+</main>
+<footer><span><a href="https://github.com/KirillTushin/target_encoding">target-encoding</a> by Kirill Tushin · <a href="https://pypi.org/project/target-encoding/2.0.0/">PyPI 2.0.0</a></span><a href="https://github.com/KirillTushin/target_encoding/blob/master/docs/flip-worker.js">Worker source ↗</a></footer>
+<script id="snapshot" type="application/json">{"routes":["A","A","B","B","A","A","B","B","A","A","B","B"],"late":[1,0,1,1,0,1,0,1,0,0,1,0],"folds":[0,0,0,0,1,1,1,1,2,2,2,2],"0":[[[0.25,0.25,0.5,0.5,0.25,0.25,0.75,0.75,0.5,0.5,0.75,0.75],[0.3333333333,0.3333333333,0.6666666667,0.6666666667,0.3333333333,0.3333333333,0.6666666667,0.6666666667,0.3333333333,0.3333333333,0.6666666667,0.6666666667]],[[0.25,0.25,0.5,0.5,0.0,0.0,0.75,0.75,0.25,0.25,0.75,0.75],[0.1666666667,0.1666666667,0.6666666667,0.6666666667,0.1666666667,0.1666666667,0.6666666667,0.6666666667,0.1666666667,0.1666666667,0.6666666667,0.6666666667]],[[0.25,0.25,0.5,0.5,0.5,0.5,0.75,0.75,0.75,0.75,0.75,0.75],[0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667]],[[0.25,0.25,0.5,0.5,0.25,0.25,0.5,0.5,0.5,0.5,0.5,0.5],[0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5]],[[0.25,0.25,0.5,0.5,0.25,0.25,0.5,0.5,0.5,0.5,0.5,0.5],[0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5]],[[0.5,0.5,0.5,0.5,0.25,0.25,0.75,0.75,0.75,0.75,0.75,0.75],[0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667]],[[0.0,0.0,0.5,0.5,0.25,0.25,0.75,0.75,0.25,0.25,0.75,0.75],[0.1666666667,0.1666666667,0.6666666667,0.6666666667,0.1666666667,0.1666666667,0.6666666667,0.6666666667,0.1666666667,0.1666666667,0.6666666667,0.6666666667]],[[0.25,0.25,0.75,0.75,0.25,0.25,0.75,0.75,0.5,0.5,1.0,1.0],[0.3333333333,0.3333333333,0.8333333333,0.8333333333,0.3333333333,0.3333333333,0.8333333333,0.8333333333,0.3333333333,0.3333333333,0.8333333333,0.8333333333]],[[0.25,0.25,0.25,0.25,0.25,0.25,0.75,0.75,0.5,0.5,0.5,0.5],[0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5]],[[0.5,0.5,0.5,0.5,0.5,0.5,0.75,0.75,0.5,0.5,0.75,0.75],[0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667]],[[0.5,0.5,0.5,0.5,0.5,0.5,0.75,0.75,0.5,0.5,0.75,0.75],[0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667,0.5,0.5,0.6666666667,0.6666666667]],[[0.25,0.25,0.25,0.25,0.25,0.25,0.5,0.5,0.5,0.5,0.75,0.75],[0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5,0.3333333333,0.3333333333,0.5,0.5]],[[0.25,0.25,0.75,0.75,0.25,0.25,1.0,1.0,0.5,0.5,0.75,0.75],[0.3333333333,0.3333333333,0.8333333333,0.8333333333,0.3333333333,0.3333333333,0.8333333333,0.8333333333,0.3333333333,0.3333333333,0.8333333333,0.8333333333]]],"4":[[[0.3125,0.3125,0.4375,0.4375,0.375,0.375,0.625,0.625,0.5625,0.5625,0.6875,0.6875],[0.4,0.4,0.6,0.6,0.4,0.4,0.6,0.6,0.4,0.4,0.6,0.6]],[[0.3125,0.3125,0.4375,0.4375,0.1875,0.1875,0.5625,0.5625,0.375,0.375,0.625,0.625],[0.2666666667,0.2666666667,0.5666666667,0.5666666667,0.2666666667,0.2666666667,0.5666666667,0.5666666667,0.2666666667,0.2666666667,0.5666666667,0.5666666667]],[[0.3125,0.3125,0.4375,0.4375,0.5625,0.5625,0.6875,0.6875,0.75,0.75,0.75,0.75],[0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333]],[[0.3125,0.3125,0.4375,0.4375,0.3125,0.3125,0.4375,0.4375,0.5,0.5,0.5,0.5],[0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667]],[[0.3125,0.3125,0.4375,0.4375,0.3125,0.3125,0.4375,0.4375,0.5,0.5,0.5,0.5],[0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667]],[[0.5,0.5,0.5,0.5,0.375,0.375,0.625,0.625,0.75,0.75,0.75,0.75],[0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333]],[[0.125,0.125,0.375,0.375,0.375,0.375,0.625,0.625,0.375,0.375,0.625,0.625],[0.2666666667,0.2666666667,0.5666666667,0.5666666667,0.2666666667,0.2666666667,0.5666666667,0.5666666667,0.2666666667,0.2666666667,0.5666666667,0.5666666667]],[[0.375,0.375,0.625,0.625,0.375,0.375,0.625,0.625,0.625,0.625,0.875,0.875],[0.4333333333,0.4333333333,0.7333333333,0.7333333333,0.4333333333,0.4333333333,0.7333333333,0.7333333333,0.4333333333,0.4333333333,0.7333333333,0.7333333333]],[[0.25,0.25,0.25,0.25,0.375,0.375,0.625,0.625,0.5,0.5,0.5,0.5],[0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667]],[[0.5,0.5,0.5,0.5,0.5625,0.5625,0.6875,0.6875,0.5625,0.5625,0.6875,0.6875],[0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333]],[[0.5,0.5,0.5,0.5,0.5625,0.5625,0.6875,0.6875,0.5625,0.5625,0.6875,0.6875],[0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333,0.5333333333,0.5333333333,0.6333333333,0.6333333333]],[[0.25,0.25,0.25,0.25,0.3125,0.3125,0.4375,0.4375,0.5625,0.5625,0.6875,0.6875],[0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667,0.3666666667,0.3666666667,0.4666666667,0.4666666667]],[[0.375,0.375,0.625,0.625,0.4375,0.4375,0.8125,0.8125,0.5625,0.5625,0.6875,0.6875],[0.4333333333,0.4333333333,0.7333333333,0.7333333333,0.4333333333,0.4333333333,0.7333333333,0.7333333333,0.4333333333,0.4333333333,0.7333333333,0.7333333333]]]}</script>
+<script>
+const byId = id => document.getElementById(id);
+const reference = JSON.parse(byId("snapshot").textContent);
+let values = reference;
+let selected = 0, alpha = 0;
+const rate = x => Number((100*x).toFixed(2))+"%";
+const outcome = x => x ? "Late" : "On time";
+const samples = [], weights = document.querySelectorAll("[data-a]");
+for (let f=0; f<3; f++) {
+  const block = document.createElement("div");
+  block.className = "group";
+  block.innerHTML = '<div class="label">Fold '+(f+1)+'</div>';
+  for (let i=4*f; i<4*f+4; i++) {
+    const b = document.createElement("button");
+    b.className = "sample";
+    b.innerHTML = "#"+(i+1)+" · "+reference.routes[i]+"<small>"+outcome(reference.late[i])+"</small>";
+    b.setAttribute("aria-label","Flip shipment "+(i+1)+", route "+reference.routes[i]+", originally "+outcome(reference.late[i]));
+    b.onclick = () => {selected=i; render()};
+    samples.push(b);
+    block.append(b);
+  }
+  byId("choices").append(block);
+}
+weights.forEach(b => b.onclick = () => {alpha=Number(b.dataset.a); render()});
+function render() {
+  samples.forEach((b,i)=>b.setAttribute("aria-pressed",i===selected));
+  weights.forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.a)===alpha));
+  const i=selected, start=values.late[i], f=values.folds[i]+1, route=values.routes[i];
+  byId("change").textContent="Shipment #"+(i+1)+" on route "+route+" changes from "+outcome(start).toLowerCase()+" to "+outcome(1-start).toLowerCase()+". Its estimated late rate is shown below.";
+  ["cross","full"].forEach((id,k)=>{
+    const panel = byId(id), cells = panel.querySelector(".trace");
+    const before = values[alpha][0][k], after = values[alpha][i+1][k];
+    const count = before.filter((v,j)=>v!==after[j]).length;
+    panel.querySelector(".rate").textContent=rate(before[i])+" → "+rate(after[i]);
+    panel.querySelector("p").textContent=(k ? "Includes the shipment. " : "Excludes fold "+f+". ")+count+" of 12 rates change.";
+    cells.replaceChildren();
+    before.forEach((v,j)=>{
+      const cell=document.createElement("span");
+      cell.classList.toggle("current",j===i);
+      cell.classList.toggle("hit",v!==after[j]);
+      cell.textContent=j+1;
+      const arrow=document.createElement("b");
+      arrow.textContent=v===after[j]?"":v<after[j]?"↑":"↓";
+      cell.append(arrow);
+      cell.title="Shipment #"+(j+1)+" · "+rate(v)+" → "+rate(after[j]);
+      cells.append(cell);
+    });
+  });
+  byId("reason").textContent=alpha===0
+    ? "With no smoothing, only route "+route+" can be affected. Cross-fitting also excludes all four shipments in fold "+f+" when computing their own rates. Try α = 4 to see why the other route starts moving."
+    : "Smoothing adds four virtual shipments at the average late rate of the reference rows. Changing one label moves that average for both routes. Cross-fitting still keeps the entire selected fold out of its own reference data.";
+}
+render();
+const run=byId("run"), statusLine=byId("status");
+run.onclick = () => {
+  run.disabled=true;
+  statusLine.textContent="Starting Python in a separate worker…";
+  let worker, timer;
+  function stop(message, success=false) {
+    clearTimeout(timer);
+    if (worker) worker.terminate();
+    statusLine.textContent=message;
+    run.disabled=false;
+    run.textContent=success?"Run again":"Retry";
+  }
+  function failed() {
+    stop("Python could not finish. Check your connection or download flip.py to run it locally. The preview still works.");
+  }
+  try {
+    worker=new Worker("flip-worker.js",{type:"module"});
+    worker.onerror=failed;
+    timer=setTimeout(failed,180000);
+    worker.onmessage=({data})=>{
+      if (data.stage) statusLine.textContent=data.stage;
+      else if (data.error) {console.error(data.error); failed()}
+      else if (JSON.stringify(data.result)!==JSON.stringify(reference)) {
+        stop("The Python results differ from the saved preview. The preview has been kept.");
+      } else {
+        values=data.result;
+        render();
+        stop("All 24 cases match the saved values to 10 decimal places. Verified with Pyodide "+data.version+" and target-encoding 2.0.0.", true);
+      }
+    };
+  } catch {failed()}
+};
+</script>
+</body>
+</html>
