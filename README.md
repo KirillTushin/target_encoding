@@ -92,7 +92,7 @@ At a threshold of 0.5, integer codes separate Moscow from the other cities. Raw 
 
 ## Why training values differ
 
-**Use `fit_transform(X, y)` for training and `transform(X_new)` for prediction.** A training row must not contribute its own answer to its feature. With `split=3` the encoder holds out one block at a time and computes the statistics on the other two.
+**Use `fit_transform(X, y)` for training and `transform(X_new)` for prediction.** A training row must not contribute its own answer to its feature. With `split=3` the encoder holds out one block at a time and computes the statistics on the other two. [Flip one label in your browser](https://kirilltushin.github.io/target_encoding/flip.html) to see which estimates change and rerun the check in Python.
 
 | Rows encoded | Rows used for the means | Values in original order |
 | --- | --- | --- |
@@ -261,6 +261,8 @@ Inspect `alpha_`, `max_bins_`, `binning_` and `split_` after fitting. Keep the s
 <summary><strong>DataFrames, tensors and plugins</strong></summary>
 
 Use a pandas or Polars table to preserve mixed column types. The default output is a dense NumPy matrix. Call `get_feature_names_out()` to inspect column names. With a compatible scikit-learn version, use `set_output(transform="pandas")` or `set_output(transform="polars")`. Convert cross-fitted features to tensors with `torch.as_tensor` or `tf.convert_to_tensor`.
+
+**TensorFlow 2.22.1 compatibility.** With NumPy 2.6.0, TensorFlow can fail to import with an `_tf_api_names` error. For this combination, use a separate Python 3.12 environment with `python -m pip install "target-encoding[neural]==2.0.0" "numpy<2.6"`. The NumPy constraint applies only to this optional integration.
 
 The factory `make_target_pipeline` accepts `"ridge"`, `"logistic"`, a cloneable estimator or an installed plugin. Its default encoder uses five shuffled folds, six quantile bins and smoothing weight 30. Supply your own `encoder` to change this. Set `include_input=True` to combine standardized numeric inputs and encodings.
 

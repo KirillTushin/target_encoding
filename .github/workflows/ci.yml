@@ -63,7 +63,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install ".[test,${{ matrix.extras }}]"
+      - name: Install integration dependencies
+        run: |
+          # TensorFlow 2.22.1 sets attributes on np.issubdtype, a built-in in NumPy 2.6.
+          if [ "${{ matrix.extras }}" = neural ]; then
+            python -m pip install ".[test,neural]" "numpy<2.6"
+          else
+            python -m pip install ".[test,${{ matrix.extras }}]"
+          fi
       - name: Recompute the published benchmark tables
         if: matrix.extras == 'validation'
         run: python -m experiments.v2.report --check
